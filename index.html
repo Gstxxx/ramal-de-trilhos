@@ -285,6 +285,7 @@ button:disabled{opacity:.4;cursor:default}
 .tabs button+button{border-left:2px solid var(--ink)}
 .tabs button.on{background:var(--ink);color:var(--bg)}
 #ranklist li{grid-template-columns:34px 1fr auto auto}
+.lifebar .heart.gold{fill:var(--lamp);stroke:var(--lamp)}
 #ranklist .tm{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 .menupop{max-height:min(70dvh,520px);overflow-y:auto}
 </style>
@@ -477,7 +478,7 @@ let P,n=5,lvl=0,seed=1,pm,marks,given,solved=false,raf=0;
 let tut=null,note='',flash=[],fx=[],prevPm=null,prevOk=null,winAnim=false;
 let lives=3,elapsed=0,mapPts=0,run=0,mistakes=0,hintsUsed=0,scored=new Set(),lost='',started=false,winInfo=null,best=0,prevLives=3,lvlWins=0;
 const WINS_UP=3, LVNAME=['Fácil','Médio','Difícil','Mestre'];
-let mode='run',ch=null; // modo: run (partida normal), challenge (link de desafio), daily (mapa do dia)
+let mode='run',ch=null,extra=0,streak=0; // modo: run (partida normal), challenge (link de desafio), daily (mapa do dia); extra = vidas extras, streak = vitórias seguidas
 let AC=null,muted=false,noiseBuf=null,focus=null;
 function audio(){
   if(muted) return null;
@@ -538,7 +539,7 @@ const ended=()=>solved||!!lost;
 const mult=()=>lvl+1;
 
 const state=()=>tut?{}:({lvl,seed,pm:Array.from(pm),marks:Array.from(marks),given:Array.from(given),
-  lives,elapsed,mapPts,run,mistakes,hintsUsed,scored:[...scored],lost,started,winInfo,lvlWins});
+  lives,elapsed,mapPts,run,mistakes,hintsUsed,scored:[...scored],lost,started,winInfo,lvlWins,extra,streak});
 function save(){ if(tut) return; try{ if(mode==='run') localStorage.setItem(KEY,JSON.stringify(state())); else localStorage.setItem(MK+mode,JSON.stringify({...state(),ch})) }catch(e){} }
 function bumpBest(){ if(mode!=='run') return; if(run+mapPts>best){best=run+mapPts; try{localStorage.setItem(KEY+'-best',String(best))}catch(e){}} }
 
@@ -555,6 +556,7 @@ function newGame(level,sd,saved){
     for(let i=0;i<n*n;i++) if(given[i]) pm[i]=given[i];
     lives=prevLives=Math.max(0,Math.min(3,saved.lives??3)); elapsed=saved.elapsed||0; mapPts=saved.mapPts||0; run=saved.run||0;
     mistakes=saved.mistakes||0; hintsUsed=saved.hintsUsed||0; scored=new Set(saved.scored||[]); lost=saved.lost||''; started=!!saved.started; winInfo=saved.winInfo||null; lvlWins=saved.lvlWins||0;
+    extra=Math.max(0,Math.min(XL_MAX,saved.extra|0)); streak=Math.max(0,saved.streak|0);
   }
   lvlUI();
   $('mapno').textContent=mapLabel();
@@ -567,7 +569,7 @@ function lvlUI(){
   $('lvlpips').innerHTML=h;
   $('lvlnext').textContent=tut?'':mode!=='run'?modeNext():lvl>=3?'nível máximo':levelUp()?'subindo!':`${WINS_UP-Math.min(lvlWins,WINS_UP)} vitória${WINS_UP-lvlWins===1?'':'s'} pra ${LVNAME[lvl+1]}`;
 }
-function fresh(level,sameSeed){ if(mode!=='run') return exitMode(); if(lost){ run=0; level=0; lvlWins=0; sameSeed=false } newGame(level,sameSeed?seed:0) }
+function fresh(level,sameSeed){ if(mode!=='run') return exitMode(); if(lost){ run=0; level=0; lvlWins=0; extra=0; streak=0; sameSeed=false } newGame(level,sameSeed?seed:0) }
 function startTutorial(){
   if(lost) run=0;
   tut={step:0}; n=4; P=puzzleFromPath(4,[8,9,5,1,2,3,7],W,E); reset();
@@ -612,11 +614,11 @@ function showGain(g){
   }, reduce?700:1500);
   setTimeout(()=>ov.remove(), reduce?900:1800);
 }
-function lose(reason){ lost=reason; if(mode==='run'){ lvlWins=0; setTimeout(()=>autoSubmit(),0) } bumpBest(); play('lose'); onEnd(false) }
+function lose(reason){ lost=reason; if(mode==='run'){ lvlWins=0; streak=0; setTimeout(()=>autoSubmit(),0) } bumpBest(); play('lose'); onEnd(false) }
 function award(){
   const m=mult(), left=Math.max(0,Math.ceil(LV[lvl].t-elapsed/1000)), errs=mistakes+hintsUsed;
   const tb=left*20*m, lb=lives*500*m, pb=errs===0?1000*m:0, gain=mapPts+tb+lb+pb;
-  run+=gain; mapPts=0; if(mode==='run') lvlWins++; winInfo={gain,tb,lb,pb,stars:errs===0?3:errs===1?2:1}; bumpBest(); showGain(gain); onEnd(true);
+  run+=gain; mapPts=0; const xl=mode==='run'&&streakWin(); winInfo={gain,tb,lb,pb,xl,stars:errs===0?3:errs===1?2:1}; bumpBest(); showGain(gain); onEnd(true);
 }
 const edgeKey=(a,b)=>Math.min(a,b)*100+Math.max(a,b);
 
@@ -629,7 +631,7 @@ function connect(a,b,d){
     if(tut){ note='Por aí não. Siga as casas destacadas em amarelo.'; return -1 }
     lives--; mistakes++; fx.push({i:b,t:'−1 vida',c:'badfx'});
     note='Trecho errado: o caminho não passa por aí. Você perdeu uma vida.';
-    if(lives<=0) lose('vidas');
+    if(lives<=0&&!useExtra()) lose('vidas');
     return -1;
   }
   pm[a]|=d; pm[b]|=od; marks[a]=marks[b]=0; note=''; play('lay');
@@ -677,15 +679,16 @@ function hud(){
       <line class="slash" x1="1" y1="1" x2="23" y2="21"/></svg>`;
     else h+=`<svg class="heart ${k<lives?'':'off'}" viewBox="0 0 24 22" aria-hidden="true">${HEART}</svg>`;
   }
+  for(let k=0;k<extra;k++) h+=`<svg class="heart gold" viewBox="0 0 24 22" aria-hidden="true">${HEART}</svg>`;
   const le=$('lives'), animating=lives===+le.dataset.l&&performance.now()<goneUntil;
-  if(le.dataset.v!==lives+'/'+prevLives&&!animating){
+  if(le.dataset.v!==lives+'/'+prevLives+'/'+extra&&!animating){
     if(lives<prevLives&&!tut){ goneUntil=performance.now()+1100; try{ navigator.vibrate&&navigator.vibrate([60,40,160]) }catch(e){} }
-    le.innerHTML=tut?'':h; le.dataset.v=lives+'/'+prevLives; le.dataset.l=lives }
+    le.innerHTML=tut?'':h; le.dataset.v=lives+'/'+prevLives+'/'+extra; le.dataset.l=lives }
   if(tut){ $('lives').innerHTML=''; $('lives').dataset.v=''; $('time').textContent='–'; $('time').className='' }
   else{
     const left=Math.max(0,Math.ceil(LV[lvl].t-elapsed/1000));
     $('time').textContent=fmt(left); $('time').className=left<=15&&started&&!ended()?'low':'';
-    $('lives').setAttribute('aria-label',lives+' vidas');
+    $('lives').setAttribute('aria-label',lives+' vidas'+(extra?` e ${extra} extra${extra>1?'s':''}`:''));
   }
   const pe=$('pts'), was=+pe.textContent||0; if(!counting) pe.textContent=run+mapPts;
   if(!counting&&run+mapPts>was){ pe.classList.remove('bump'); void pe.offsetWidth; pe.classList.add('bump') } $('best').textContent=Math.max(best,run+mapPts);
@@ -975,12 +978,12 @@ function modeNext(){
 }
 function enterMode(m,info,saved){
   if(mode==='run'&&!tut) save(); // guarda a partida normal antes de sair dela
-  setMode(m); ch=info; run=0; lvlWins=0;
+  setMode(m); ch=info; run=0; lvlWins=0; extra=0; streak=0;
   newGame(info.lvl,info.seed,saved);
 }
 function exitMode(){
   if(mode==='challenge'||ended()) try{ localStorage.removeItem(MK+mode) }catch(e){}
-  setMode('run'); ch=null; run=0; lvlWins=0;
+  setMode('run'); ch=null; run=0; lvlWins=0; extra=0; streak=0;
   let st=null; try{ st=JSON.parse(localStorage.getItem(KEY)||'null') }catch(e){}
   if(st&&LV[st.lvl]&&st.seed) newGame(st.lvl,st.seed,st); else newGame(0);
 }
@@ -1006,6 +1009,8 @@ function metaAfter(){
   $('new').textContent=mode==='run'?'Novo mapa':mode==='daily'?'Sair do mapa do dia':'Sair do desafio';
   $('dare').hidden=!(solved&&!tut); $('endrank').textContent=mode==='daily'?'Ranking do dia':'Ver ranking';
   $('daily').textContent='📅 Mapa do dia'+((dailyRec()||{}).done?' ✓':'');
+  if(solved&&!tut&&mode==='run'&&winInfo) $('enddetail').appendChild(el('p','vs',winInfo.xl?`♥ Vida extra! ${streak} vitórias seguidas.`
+    :extra>=XL_MAX?`${streak} vitórias seguidas · vidas extras no máximo.`:`Sequência: ${streak%XL_EVERY}/${XL_EVERY} vitórias pra ganhar uma vida extra.`));
   if(tut||!ended()||mode==='run') return;
   $('next').textContent='Voltar ao jogo'; $('endrank').hidden=mode!=='daily';
   $('again').hidden=mode!=='challenge'; $('again').textContent='Tentar de novo';
@@ -1043,6 +1048,15 @@ async function dailySend(){
   return d;
 }
 $('daily').onclick=openDaily;
+// Vidas extras: a cada 3 vitórias seguidas na partida normal ganha uma (máx. 3). Elas só entram quando o
+// último coração do mapa acaba, e a sequência zera quando a partida termina em derrota.
+const XL_EVERY=3, XL_MAX=3;
+function streakWin(){ lvlWins++; streak++; if(streak%XL_EVERY===0&&extra<XL_MAX){ extra++; return true } return false }
+function useExtra(){
+  if(mode!=='run'||extra<=0) return false;
+  extra--; lives=1; note='Uma vida extra te salvou! Você continua com um coração.';
+  return true;
+}
 function onEnd(won){
   if(tut) return;
   if(mode==='daily'){
