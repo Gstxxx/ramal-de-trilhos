@@ -1,0 +1,10 @@
+{
+  "name": "ramal-de-trilhos",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Puzzle de trilhos — monte o ramal e leve o trem ao destino.",
+  "license": "MIT",
+  "dependencies": {
+    "@vercel/kv": "^3.0.0"
+  }
+}
