@@ -1,4 +1,4 @@
-const CACHE = 'ramal-trilhos-v2';
+const CACHE = 'ramal-trilhos-v3';
 const ASSETS = [
   './',
   './index.html',

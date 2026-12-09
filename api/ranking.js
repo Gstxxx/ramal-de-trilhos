@@ -1,4 +1,4 @@
-const { kv } = require('@vercel/kv');
+const { kv } = require('./_store');
 const { cleanName, isId, isDay, isInt, dayBR, readBody, fail, checkOwner } = require('./_lib');
 
 // Ranking geral: 'ranking' guarda o top 20 por pontuação, uma entrada por jogador.

@@ -752,10 +752,12 @@ const SFX={
   lose(t){ tone(320,t,.6,'sawtooth',.11,55); noise(t+.12,.6,.32,260); noise(t+.3,.25,.2,2400) }
 };
 // Versões gravadas: devolvem a fonte tocada, ou null para cair no sintetizado.
-// Os sons musicais (ok, dica, moedas, recompensa, fanfarra) continuam sintetizados.
+// Os sons musicais (dica, moedas, recompensa, fanfarra) continuam sintetizados.
 const REAL={
   lay:t=>sample(Math.random()<.5?'lay1':'lay2',t,.5,.9+Math.random()*.2),
   mark:t=>sample('mark',t,.45),
+  // placa completa: o mesmo clank de trilho, mais agudo, logo depois do assentar (era o bip de duas notas)
+  ok:t=>sample('lay2',t+.07,.32,1.6),
   click:t=>sample('mark',t,.3,1.3),
   tick:t=>sample('tick',t,.35),
   // fora do tutorial todo trecho errado custa uma vida: batida seca + coração quebrando

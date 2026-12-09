@@ -1,4 +1,4 @@
-const { kv } = require('@vercel/kv');
+const { kv } = require('./_store');
 const { cleanName, isId, isInt, readBody, fail, checkOwner, cleanPhoto, ACH_IDS, LOCO_NEEDS, SKIN_NEEDS } = require('./_lib');
 
 // Perfil público: profile:<id> = { id, name, photo, loco, skin, stats, at }.
