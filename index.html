@@ -780,7 +780,8 @@ function rulesText(){
 function coachText(c){
   if(note) return note;
   if(tut) return TUT[tut.step].t;
-  if(!started) return ('Arraste o dedo a partir das pontas que piscam até o túnel. Cada placa mostra trilhos colocados / necessários na linha ou coluna; toque nela para ver. Um toque numa casa marca ✕, dois toques anotam trilho. Errar um trecho custa uma vida. '+rulesText()).trim();
+  // depois do Fácil o básico já é conhecido: o orientador abre com as regras extras do mapa
+  if(!started) return ((lvl?'Arraste das pontas que piscam até o túnel; toque numa placa para ver a conta. ':'Arraste o dedo a partir das pontas que piscam até o túnel. Cada placa mostra trilhos colocados / necessários na linha ou coluna; toque nela para ver. Um toque numa casa marca ✕, dois toques anotam trilho. Errar um trecho custa uma vida. ')+rulesText()).trim();
   return `Faltam ${P.total-c.placed} casas com trilho. Placa verde quer dizer linha ou coluna completa, e o ✕ claro mostra onde não cabe mais.`;
 }
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
