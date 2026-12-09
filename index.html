@@ -386,6 +386,36 @@ button:disabled{opacity:.4;cursor:default}
 .pform label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600;color:var(--muted)}
 .pform input{min-width:0;font:600 16px var(--body);color:var(--ink);background:var(--tile);border:2px solid var(--line);border-radius:8px;padding:9px 10px}
 .pform input:focus{outline:none;border-color:var(--draw)}
+/* semanal (R$ virtuais) */
+.hud{display:flex}
+.hud>div{flex:1 1 0}
+.hud:has(#stakebox:not([hidden])) div{padding:5px 8px}
+.hud:has(#stakebox:not([hidden])) dd{font-size:21px}
+.score.wk{min-width:min(280px,100%);padding-bottom:6px}
+.score.wk #pts{font-size:clamp(40px,11.5vw,60px)}
+.wkbar{display:block;height:6px;margin:5px 0 3px;border-radius:3px;background:var(--tile);overflow:hidden}
+.wkbar i{display:block;height:100%;width:0;background:var(--go);transition:width .3s ease-out}
+.wksub{display:block;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.score.cut #pts{color:var(--signal)}
+@media (prefers-reduced-motion:no-preference){.score.cut #pts{animation:wkcut .6s}.score.cut .wksub{animation:hshake .3s 2}}
+@keyframes wkcut{25%{transform:scale(.88) translateX(-5px)}55%{transform:scale(.95) translateX(5px)}}
+.wkfake{margin:0;padding:8px 10px;border-left:4px solid var(--lamp);border-radius:4px 8px 8px 4px;background:var(--tile);font-size:13px}
+.opts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.opts button{padding:8px 1px;font-size:13px;line-height:1.15;overflow:hidden;text-overflow:ellipsis}
+.opts button small{display:block;font-size:11px;font-weight:500;opacity:.8}
+.opts button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.wkprev{margin:0;font-size:14px;text-align:center}
+.wkprev b{font-family:var(--display);font-size:20px;letter-spacing:.02em}
+.wkrules{margin:0;padding-left:18px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+#rankprev{margin:0;font-size:13px;text-align:center;color:var(--muted)}
+#rankprev b{color:var(--ink)}
+.wkbox{display:flex;flex-direction:column;gap:12px}
+#end.wk #endrank{order:1}
+#end.wk #again{order:2}
+.wkbox label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600;color:var(--muted)}
+.wkbox input{min-width:0;font:600 16px var(--body);color:var(--ink);background:var(--tile);border:2px solid var(--line);border-radius:8px;padding:9px 10px}
+.wkbox input:focus{outline:none;border-color:var(--draw)}
+#ranklist li.gap{background:none;padding:0;justify-content:center;color:var(--muted);display:block;text-align:center}
 </style>
 </head>
 <body>
@@ -400,11 +430,12 @@ button:disabled{opacity:.4;cursor:default}
 
   <dl class="hud">
     <div class="timebox"><dt>Tempo</dt><dd id="time">0:00</dd></div>
-    <div><dt>Recorde</dt><dd id="best">0</dd></div>
+    <div><dt id="bestlab">Recorde</dt><dd id="best">0</dd></div>
+    <div id="stakebox" hidden><dt>Aposta</dt><dd id="stake"></dd></div>
     <div id="fuelbox" hidden><dt>Tanque</dt><dd id="fuel"></dd></div>
   </dl>
 
-  <div class="score"><span class="lab2">Pontos</span><span id="pts">0</span></div>
+  <div class="score"><span class="lab2" id="ptslab">Pontos</span><span id="pts">0</span><span class="wkbar" id="wkbar" hidden><i id="wkfill"></i></span><small class="wksub" id="wksub" hidden></small></div>
 
   <div class="stage"><svg id="board" role="img" aria-label="Malha do quebra-cabeça de trilhos"></svg><canvas id="isoboard" role="img" aria-label="Malha do quebra-cabeça de trilhos em perspectiva isométrica" hidden></canvas></div>
   <div class="lifebar"><div id="lives" role="img" aria-label="3 vidas"></div></div>
@@ -426,6 +457,7 @@ button:disabled{opacity:.4;cursor:default}
         <div class="menupop" id="menupop" hidden>
           <button type="button" id="rank">🏆 Ranking</button>
           <button type="button" id="daily">📅 Mapa do dia</button>
+          <button type="button" id="weekbtn" title="Competição da semana com R$ virtuais (dinheiro de mentira)">💰 Semanal R$</button>
           <button type="button" id="stats">📊 Estatísticas</button>
           <button type="button" id="coll">🏅 Coleção</button>
           <button type="button" id="me">👤 Perfil</button>
@@ -446,7 +478,8 @@ button:disabled{opacity:.4;cursor:default}
 <div class="modal" id="rankmodal" hidden role="dialog" aria-modal="true" aria-labelledby="ranktitle">
   <div class="sheet">
     <h2 id="ranktitle">🏆 Ranking</h2>
-    <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-all">Geral</button><button type="button" role="tab" id="tab-day">Hoje</button></div>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-all">Geral</button><button type="button" role="tab" id="tab-day">Hoje</button><button type="button" role="tab" id="tab-week">Semana R$</button></div>
+    <p id="rankprev" hidden></p>
     <ol id="ranklist"></ol>
     <p id="rankmsg"></p>
     <form id="rankform"><input id="rankname" maxlength="16" placeholder="Seu nome" autocomplete="nickname"><button type="submit" class="primary" id="ranksend">Enviar recorde</button></form>
@@ -463,210 +496,10 @@ button:disabled{opacity:.4;cursor:default}
 </div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
+<script src="core.js"></script>
 <script src="iso.js"></script>
 <script>
-//CORE-START
-const N=1,E=2,S=4,W=8, DIRS=[N,E,S,W];
-const DX={1:0,2:1,4:0,8:-1}, DY={1:-1,2:0,4:1,8:0}, OPP={1:4,2:8,4:1,8:2};
-const pop=m=>(m&1)+(m>>1&1)+(m>>2&1)+(m>>3&1);
-function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function outsideDirs(i,n){const r=(i/n)|0,c=i%n,d=[];if(r===0)d.push(N);if(r===n-1)d.push(S);if(c===0)d.push(W);if(c===n-1)d.push(E);return d}
-function step(i,d,n){const r=((i/n)|0)+DY[d],c=i%n+DX[d];return(r<0||c<0||r>=n||c>=n)?-1:r*n+c}
-function shuf(a,rand){for(let k=a.length-1;k>0;k--){const j=rand()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a}
-// tipos de casa (P.cell): 1 rio, 2 montanha, 3 casa = obstáculos, nunca levam trilho
-// 4 estação: o trem tem que passar por ela; 5 ponte: trilho reto; 6 curva: trilho em curva
-// 7 posto de combustível: o trem anda no máximo P.K casas seguidas sem passar por um
-// 8 cruzamento: o caminho passa duas vezes, reto nos dois sentidos (peça 15), e a casa conta 2 nas placas
-const RIO=1,MONTE=2,CASA=3,EST=4,PONTE=5,CURVA=6,POSTO=7,CRUZ=8, isObs=k=>k>=RIO&&k<=CASA;
-const MASKS=[0,N|S,E|W,N|E,N|W,S|E,S|W], TRACK=MASKS.slice(1), RETO=[N|S,E|W], CURVO=[N|E,N|W,S|E,S|W];
-const isCurve=m=>m===(N|E)||m===(N|W)||m===(S|E)||m===(S|W);
-const X4=N|E|S|W, wt=m=>m===X4?2:m?1:0;
 
-// cr = cruzamentos exigidos: o passeio pode atravessar em linha reta uma casa já percorrida reta no outro sentido
-// ln = número de linhas (cada uma da borda até a borda); devolve a lista de caminhos
-function makePath(n,rand,cr,ln){
-  cr=cr||0; ln=ln||1;
-  const lo=Math.floor(n*n*.42), hi=Math.floor(n*n*.64), border=[];
-  for(let i=0;i<n*n;i++) if(outsideDirs(i,n).length) border.push(i);
-  for(let a=0;a<50000;a++){
-    const target=lo+Math.floor(rand()*(hi-lo+1)), tgt=Math.ceil(target/ln), max=Math.ceil(hi/ln)+cr;
-    const seen=new Uint8Array(n*n), msk=new Uint8Array(n*n), lines=[]; let crosses=0;
-    for(let l=0;l<ln;l++){
-      const free=border.filter(i=>!seen[i]); if(!free.length) break;
-      const s=free[rand()*free.length|0]; seen[s]=1; const path=[s];
-      for(;;){
-        const cur=path[path.length-1];
-        if(path.length>=tgt && outsideDirs(cur,n).length && (l<ln-1||crosses>=cr)){ lines.push(path); break }
-        if(path.length>=max) break;
-        const opts=[]; for(const d of DIRS){const j=step(cur,d,n); if(j<0) continue;
-          if(!seen[j]) opts.push([d,j]);
-          else if(cr&&crosses<=cr&&msk[j]===((d&(N|S))?(E|W):(N|S))){const k=step(j,d,n); if(k>=0&&!seen[k]) opts.push([d,j,k],[d,j,k])}}
-        if(!opts.length) break;
-        const o=opts[rand()*opts.length|0], d=o[0], nx=o[o.length-1]; msk[cur]|=d;
-        if(o.length===3){ msk[o[1]]=X4; path.push(o[1]); crosses++ }
-        msk[nx]|=OPP[d]; seen[nx]=1; path.push(nx);
-      }
-      if(lines.length<=l) break;
-    }
-    if(lines.length===ln) return lines;
-  }
-  return null;
-}
-
-// cada locomotiva tem que chegar ao seu túnel, e juntas cobrir todo trilho do tabuleiro (total)
-function traceOK(p,m,total){
-  const n=p.n; let cnt=0;
-  for(const L of p.lines){
-    let cur=L.start,inDir=L.startDir,run=0;
-    for(let g=0;;g++){
-      const k=m[cur]; if(g>2*n*n||k!==X4&&pop(k)!==2||!(k&inDir)) return false; cnt++;
-      if(p.K){ run=p.cell[cur]===POSTO?0:run+1; if(run>p.K) return false }
-      const out=k===X4?OPP[inDir]:k&~inDir;
-      if(cur===L.end&&out===L.endDir) break;
-      const nx=step(cur,out,n); if(nx<0) return false;
-      cur=nx; inDir=OPP[out];
-    }
-  }
-  return cnt===total;
-}
-
-function solve(p,fixed,limit,cap){
-  const n=p.n,m=new Uint8Array(n*n),colCnt=new Int16Array(n),sols=[];let nodes=0,aborted=false;
-  const opn=new Uint8Array(n*n); for(const L of p.lines){ opn[L.start]|=L.startDir; opn[L.end]|=L.endDir }
-  const open=(i,d)=>!!(opn[i]&d);
-  // peças possíveis por casa e quanto ainda cabe à direita (linha) / abaixo (coluna)
-  // (o mesmo para curvas, nas placas de curva)
-  const al=[],mx=new Uint8Array(n*n),mc=new Uint8Array(n*n),rRem=new Int16Array(n*n),cRem=new Int16Array(n*n),rRemC=new Int16Array(n*n),cRemC=new Int16Array(n*n),colCv=new Int16Array(n);
-  for(let i=0;i<n*n;i++){ al[i]=fixed[i]?[fixed[i]]:isObs(p.cell[i])?[0]:({[EST]:TRACK,[PONTE]:RETO,[CURVA]:CURVO,[CRUZ]:[X4]})[p.cell[i]]||MASKS; mx[i]=Math.max(...al[i].map(wt)); mc[i]=al[i].some(isCurve)?1:0 }
-  for(let r=0;r<n;r++) for(let c=n-2;c>=0;c--){ const i=r*n+c; rRem[i]=rRem[i+1]+mx[i+1]; rRemC[i]=rRemC[i+1]+mc[i+1] }
-  for(let c=0;c<n;c++) for(let r=n-2;r>=0;r--){ const i=r*n+c; cRem[i]=cRem[i+n]+mx[i+n]; cRemC[i]=cRemC[i+n]+mc[i+n] }
-  (function rec(i,rowCnt,rowCv){
-    if(aborted||sols.length>=limit) return;
-    // o total vem do próprio tabuleiro: com placa oculta o jogador não sabe o comprimento do caminho
-    if(i===n*n){ if(traceOK(p,m,m.reduce((a,v)=>a+wt(v),0))) sols.push(m.slice()); return; }
-    if(++nodes>cap){aborted=true;return}
-    const r=(i/n)|0,c=i%n; let inM=0;
-    if(r===0){ if(open(i,N)) inM|=N } else if(m[i-n]&S) inM|=N;
-    if(c===0){ if(open(i,W)) inM|=W } else if(m[i-1]&E) inM|=W;
-    for(const mask of al[i]){
-      if((mask&(N|W))!==inM) continue;
-      if(c===n-1 && !!(mask&E)!==open(i,E)) continue;
-      if(r===n-1 && !!(mask&S)!==open(i,S)) continue;
-      const t=wt(mask);
-      if(!p.hr[r] && (rowCnt+t>p.rows[r] || rowCnt+t+rRem[i]<p.rows[r])) continue;
-      if(!p.hc[c] && (colCnt[c]+t>p.cols[c] || colCnt[c]+t+cRem[i]<p.cols[c])) continue;
-      const v=isCurve(mask)?1:0;
-      if(p.rv[r]>=0 && (rowCv+v>p.rv[r] || rowCv+v+rRemC[i]<p.rv[r])) continue;
-      if(p.cv[c]>=0 && (colCv[c]+v>p.cv[c] || colCv[c]+v+cRemC[i]<p.cv[c])) continue;
-      m[i]=mask; colCnt[c]+=t; colCv[c]+=v;
-      rec(i+1, c===n-1?0:rowCnt+t, c===n-1?0:rowCv+v);
-      colCnt[c]-=t; colCv[c]-=v;
-    }
-    m[i]=0;
-  })(0,0,0);
-  return {sols,aborted};
-}
-
-// lines: [{path,startDir,endDir}]; P.path junta todas, P.start/P.end/... são os da primeira linha
-function puzzleFromLines(n,lines){
-  const sol=new Uint8Array(n*n), rows=new Array(n).fill(0), cols=new Array(n).fill(0), fixed=new Uint8Array(n*n);
-  const dirTo=(a,b)=>DIRS.find(d=>step(a,d,n)===b);
-  for(const L of lines){
-    const path=L.path; L.start=path[0]; L.end=path[path.length-1];
-    path.forEach((i,k)=>{
-      sol[i]|=(k?dirTo(i,path[k-1]):L.startDir)|(k<path.length-1?dirTo(i,path[k+1]):L.endDir);
-      rows[(i/n)|0]++; cols[i%n]++;
-    });
-  }
-  for(const L of lines){ fixed[L.start]=sol[L.start]; fixed[L.end]=sol[L.end] }
-  const path=lines.flatMap(L=>L.path), {start,end,startDir,endDir}=lines[0];
-  return {n,lines,path,sol,rows,cols,start,end,startDir,endDir,total:path.length,fixed,hints:2*lines.length,cell:sol.map(v=>v===X4?CRUZ:0),hr:new Uint8Array(n),hc:new Uint8Array(n),rv:new Array(n).fill(-1),cv:new Array(n).fill(-1),K:0};
-}
-function puzzleFromPath(n,path,startDir,endDir){ return puzzleFromLines(n,[{path,startDir,endDir}]) }
-// enfeita o tabuleiro com as mecânicas do nível (cfg) antes de conferir a unicidade
-function decorate(p,rand,cfg){
-  const n=p.n,{sol,cell}=p;
-  if(cfg.ob){
-    const free=shuf([...sol.keys()].filter(i=>!sol[i]),rand);
-    for(const i of free.slice(0,Math.round(free.length*cfg.ob))){
-      // vizinho do mesmo tipo forma rios e serras contínuos
-      const nb=DIRS.map(d=>step(i,d,n)).filter(j=>j>=0&&isObs(cell[j]));
-      cell[i]=nb.length&&rand()<.6?cell[nb[rand()*nb.length|0]]:1+(rand()*3|0);
-    }
-  }
-  // placas ocultas: mostram "?" (k<n = linha k, senão coluna k-n)
-  // casas do caminho que podem ganhar marcação (fora as pontas)
-  const ends=new Set(p.lines.flatMap(L=>[L.start,L.end]));
-  const inner=shuf(p.path.filter(i=>!ends.has(i)&&!cell[i]),rand);
-  if(cfg.st) for(const i of inner.splice(0,cfg.st)) cell[i]=EST;
-  if(cfg.sh) for(const i of inner.splice(0,cfg.sh)) cell[i]=isCurve(sol[i])?CURVA:PONTE;
-  if(cfg.fu){
-    // postos ao longo do caminho, um a cada K/2..K casas; o K mostrado é o maior trecho sem posto
-    for(const {path} of p.lines){
-      const L=path.length,ok=k=>k>0&&k<L-1&&!cell[path[k]];
-      for(let last=-1;L-1-last>cfg.fu;){
-        const hi=Math.min(L-2,last+cfg.fu+1),lo=last+1+Math.ceil(cfg.fu/2);
-        let k=lo+(rand()*(hi-lo+1)|0); while(k>last&&!ok(k)) k--; if(k<=last) break;
-        cell[path[k]]=POSTO; last=k;
-      }
-      let run=0; for(const i of path){ run=cell[i]===POSTO?0:run+1; p.K=Math.max(p.K,run) }
-    }
-    // um posto fora do caminho, pra não entregar o traçado
-    const off=[...sol.keys()].filter(i=>!sol[i]&&!cell[i]); if(off.length) cell[off[rand()*off.length|0]]=POSTO;
-  }
-  const ks=shuf([...Array(2*n).keys()],rand);
-  if(cfg.hid) for(const k of ks.splice(0,cfg.hid)) (k<n?p.hr:p.hc)[k%n]=1;
-  // placas de curva: segundo número com quantas curvas a linha/coluna tem
-  if(cfg.cv) for(const k of ks.splice(0,cfg.cv)){ let c=0; for(let j=0;j<n;j++) c+=isCurve(sol[k<n?k*n+j:j*n+k-n])?1:0; (k<n?p.rv:p.cv)[k%n]=c }
-}
-function candidate(n,rand,cfg){
-  cfg=cfg||{}; const paths=makePath(n,rand,cfg.cr,cfg.ln); if(!paths) return null;
-  const pick=a=>a[rand()*a.length|0], used=[], lines=[];
-  // pontas abertas em lados opostos da mesma linha/coluna tirariam o lugar da placa
-  const clash=(i,d)=>used.some(([j,e])=>(d|e)===(W|E)&&((i/n)|0)===((j/n)|0)||(d|e)===(N|S)&&i%n===j%n);
-  for(const path of paths){
-    const dd=[path[0],path[path.length-1]].map(i=>{ const o=outsideDirs(i,n).filter(d=>!clash(i,d)); if(!o.length) return 0; const d=pick(o); used.push([i,d]); return d });
-    if(!dd[0]||!dd[1]) return null;
-    lines.push({path,startDir:dd[0],endDir:dd[1]});
-  }
-  const p=puzzleFromLines(n,lines), {sol,fixed,path}=p, ends=new Set(lines.flatMap(L=>[L.start,L.end]));
-  decorate(p,rand,cfg);
-  const CAP=150000;
-  for(let g=0;g<n*n;g++){
-    const res=solve(p,fixed,2,CAP);
-    let pool;
-    if(res.aborted){ pool=path.filter(i=>!fixed[i]) }
-    else{
-      const other=res.sols.find(s=>s.some((v,i)=>v!==sol[i]));
-      if(!other) break;
-      pool=path.filter(i=>!fixed[i]&&other[i]!==sol[i]);
-    }
-    if(!pool.length) break;
-    const i=pick(pool); fixed[i]=sol[i];
-  }
-  const extras=shuf(path.filter(i=>fixed[i]&&!ends.has(i)),rand);
-  for(const i of extras){
-    fixed[i]=0; const res=solve(p,fixed,2,CAP);
-    if(res.aborted||res.sols.length!==1) fixed[i]=sol[i];
-  }
-  p.hints=fixed.reduce((a,v)=>a+(v?1:0),0);
-  return p;
-}
-
-function buildPuzzle(n,seed,extra,cfg){
-  const rand=mulberry32((seed*7919+n*104729)|0); let best=null;
-  for(let k=0;k<40&&(k<4||!best);k++){ const p=candidate(n,rand,cfg); if(p&&(!best||p.hints<best.hints)) best=p; if(best&&best.hints<=2*best.lines.length+1) break }
-  // níveis fáceis mostram mais peças prontas
-  const free=shuf(best.path.filter(i=>!best.fixed[i]),rand);
-  for(const i of free.slice(0,Math.round((extra||0)*best.total))) best.fixed[i]=best.sol[i];
-  return best;
-}
-//CORE-END
-
-// mecânicas por nível: ob = fração das casas livres com obstáculo
-// hid = placas ocultas, st = estações, sh = pontes/curvas, cv = placas de curva, fu = casas por tanque, cr = cruzamentos, ln = linhas
-const LV=[{n:5,x:.3,t:120,ob:.3},{n:6,x:.2,t:210,ob:.25,hid:2,st:2},{n:7,x:.1,t:300,ob:.2,hid:2,st:2,sh:3,cv:3},{n:8,x:0,t:480,ob:.15,hid:3,st:2,sh:3,cv:3,fu:6,cr:1},
-  {n:8,x:0,t:540,ob:.12,hid:2,st:2,sh:2,cv:2,fu:6,cr:1,ln:2}];
 // Tutorial em lições: cada uma é um mapa feito à mão que apresenta uma mecânica nova.
 // lines: caminhos (casa repetida = cruzamento); deco enfeita o mapa; steps: trechos guiados, na ordem.
 const lesson=(name,n,lines,deco,steps)=>({name,n,steps,build(){ const p=puzzleFromLines(n,lines.map(L=>({...L,path:[...L.path]}))); if(deco) deco(p); return p }});
@@ -820,6 +653,8 @@ function newGame(level,sd,saved){
     mistakes=saved.mistakes||0; hintsUsed=saved.hintsUsed||0; scored=new Set(saved.scored||[]); lost=saved.lost||''; started=!!saved.started; winInfo=saved.winInfo||null; lvlWins=saved.lvlWins||0;
     extra=Math.max(0,Math.min(XL_MAX,saved.extra|0)); streak=Math.max(0,saved.streak|0);
   }
+  // semanal: o relógio é o do servidor e corre desde a aposta, mesmo antes do primeiro trilho
+  if(mode==='week'&&ch){ started=true; if(!ended()) elapsed=Math.max(0,Date.now()-ch.t0l) }
   lvlUI();
   $('mapno').textContent=mapLabel();
   after(false);
@@ -876,8 +711,9 @@ function showGain(g){
   }, reduce?700:1500);
   setTimeout(()=>ov.remove(), reduce?900:1800);
 }
-function lose(reason){ lost=reason; if(mode==='run'){ lvlWins=0; streak=0; setTimeout(()=>autoSubmit(),0) } bumpBest(); play('lose'); onEnd(false) }
+function lose(reason){ lost=reason; if(mode==='run'){ lvlWins=0; streak=0; setTimeout(()=>autoSubmit(),0) } bumpBest(); play('lose'); onEnd(false); if(mode==='week') weekFinish('lose',reason) }
 function award(){
+  if(mode==='week') return weekWon();
   const m=mult(), left=Math.max(0,Math.ceil(LV[lvl].t-elapsed/1000)), errs=mistakes+hintsUsed;
   const tb=left*20*m, lb=lives*500*m, pb=errs===0?1000*m:0, gain=mapPts+tb+lb+pb;
   run+=gain; mapPts=0; const xl=mode==='run'&&streakWin(); winInfo={gain,tb,lb,pb,xl,stars:errs===0?3:errs===1?2:1}; bumpBest(); showGain(gain); onEnd(true);
@@ -892,14 +728,17 @@ function connect(a,b,d){
   if(!(P.sol[a]&d)){
     flash.push(b); play('bad');
     if(tut){ note='Por aí não. Siga as casas destacadas em amarelo.'; return -1 }
-    lives--; mistakes++; fx.push({i:b,t:'−1 vida',c:'badfx'});
-    note='Trecho errado: o caminho não passa por aí. Você perdeu uma vida.';
+    const was=mode==='week'?weekProj():0;
+    lives--; mistakes++;
+    if(mode==='week'){ const cut=lives>0?was-weekProj():ch.stake; fx.push({i:b,t:'−'+brl(cut),c:'badfx'});
+      note=lives>0?`Trecho errado: o prêmio caiu ${brl(cut)} (erros ${xf(weekMult(lvl,0,mistakes).em)}). Mais ${lives} erro${lives>1?'s':''} e a aposta vai embora.`:'Trecho errado: acabaram as vidas.' }
+    else{ fx.push({i:b,t:'−1 vida',c:'badfx'}); note='Trecho errado: o caminho não passa por aí. Você perdeu uma vida.' }
     if(lives<=0&&!useExtra()) lose('vidas');
     return -1;
   }
   pm[a]|=d; pm[b]|=od; marks[a]=marks[b]=0; note=''; play('lay');
   const k=edgeKey(a,b);
-  if(!tut&&!scored.has(k)){ scored.add(k); const g=100*mult(); mapPts+=g; fx.push({i:b,t:'+'+g,c:'good'}) }
+  if(!tut&&!scored.has(k)){ scored.add(k); const g=100*mult(); mapPts+=g; fx.push({i:b,t:mode==='week'?'✓':'+'+g,c:'good'}) }
   return 1;
 }
 // Desfazer: só as marcações (✕ e trilho anotado). Trilhos assentados custam vida e não voltam.
@@ -984,6 +823,7 @@ function rulesText(){
 function coachText(c){
   if(note) return note;
   if(tut) return TS()[tut.step].t;
+  if(mode==='week'&&ch) return `Aposta de ${brl(ch.stake)} (R$ virtuais) no ${LVNAME[lvl]}: termine pra levar ${brl(weekProj())}. O prêmio cai com o relógio e a cada erro; sem dicas. Faltam ${P.total-c.placed} casas com trilho.`+(scored.size?'':' '+rulesText());
   // depois do Fácil o básico já é conhecido: o orientador abre com as regras extras do mapa
   if(!started) return ((lvl?'Arraste das pontas que piscam até o túnel; toque numa placa para ver a conta. ':'Arraste o dedo a partir das pontas que piscam até o túnel. Cada placa mostra trilhos colocados / necessários na linha ou coluna; toque nela para ver. Um toque numa casa marca ✕, dois toques anotam trilho. Errar um trecho custa uma vida. ')+rulesText()).trim();
   return `Faltam ${P.total-c.placed} casas com trilho. Placa verde quer dizer linha ou coluna completa, e o ✕ claro mostra onde não cabe mais.`;
@@ -1012,6 +852,7 @@ function hud(){
     $('time').textContent=fmt(left); $('time').className=left<=15&&started&&!ended()?'low':'';
     $('lives').setAttribute('aria-label',lives+' vidas'+(extra?` e ${extra} extra${extra>1?'s':''}`:''));
   }
+  if(weekChrome(mode==='week'&&!!ch&&!tut)) return weekHud();
   const pe=$('pts'), was=+pe.textContent||0; if(!counting) pe.textContent=run+mapPts;
   if(!counting&&run+mapPts>was){ pe.classList.remove('bump'); void pe.offsetWidth; pe.classList.add('bump') } $('best').textContent=Math.max(best,run+mapPts);
 }
@@ -1039,8 +880,8 @@ function after(animate){
   }
   metaAfter();
   $('how').textContent=tut?'Pular tutorial':'Como jogar';
-  $('hint').textContent=tut?'Dica':`Dica −${25*mult()}`;
-  $('hint').disabled=ended();
+  $('hint').textContent=tut?'Dica':mode==='week'?'Sem dica':`Dica −${25*mult()}`;
+  $('hint').disabled=ended()||mode==='week';
   $('undo').disabled=ended()||!undoStack.length;
   $('check').disabled=ended();
   if(winAnim) runTrain(); else if(justWon) play('arrive');
@@ -1337,7 +1178,7 @@ for(const el of [svg,isoCv]){
 }
 
 $('hint').onclick=()=>{
-  if(ended()) return;
+  if(ended()||mode==='week') return;
   // a dica assenta a próxima peça certa, seguindo o caminho desde a entrada
   const i=P.path.find(i=>pm[i]!==P.sol[i]); if(i===undefined) return;
   note=''; marks[i]=0; given[i]=pm[i]=P.sol[i]; play('hint');
@@ -1364,17 +1205,19 @@ const rkTok=()=>{ let t=''; try{ t=localStorage.getItem(RK+'-tok')||'' }catch(e)
   if(!/^[a-f0-9]{32}$/.test(t)){ const a=new Uint8Array(16); crypto.getRandomValues(a); t=Array.from(a,x=>x.toString(16).padStart(2,'0')).join(''); try{localStorage.setItem(RK+'-tok',t)}catch(e){} }
   return t };
 function drawRank(list,msg){
-  const ol=$('ranklist'); ol.textContent=''; const me=rkId(), day=rankTab==='day';
-  if(!list.length){ const li=el('li','',day?'Ninguém jogou o mapa de hoje ainda. Seja o primeiro!':'Ninguém no ranking ainda. Seja o primeiro!'); li.style.display='block'; ol.appendChild(li) }
-  list.forEach((e,k)=>{ const li=el('li',e.id===me?'me':'');
+  const ol=$('ranklist'); ol.textContent=''; const me=rkId(), day=rankTab==='day', wk=rankTab==='week';
+  if(!list.length){ const li=el('li','',day?'Ninguém jogou o mapa de hoje ainda. Seja o primeiro!':wk?'Ninguém apostou nesta semana ainda. Seja o primeiro!':'Ninguém no ranking ainda. Seja o primeiro!'); li.style.display='block'; ol.appendChild(li) }
+  list.forEach((e,k)=>{
+    if(e.pos&&e.pos>k+1) ol.appendChild(el('li','gap','⋯')); // minha posição, fora do top
+    const li=el('li',e.id===me?'me':'');
     const nm=el('button','nm',cleanTxt(e.name||'?',16)); nm.type='button'; nm.title='Ver perfil'; nm.onclick=()=>openProfile(e.id,e);
-    li.append(el('span','pos',String(k+1)),nm,el('span','tm',day?(e.won?fmt(e.secs):'✕'):''),el('span','sc',String(+e.score||0)));
+    li.append(el('span','pos',String(e.pos||k+1)),nm,el('span','tm',day?(e.won?fmt(e.secs):'✕'):wk?(e.balance<=0?'quebrou':''):''),el('span','sc',wk?brl(e.balance):String(+e.score||0)));
     ol.appendChild(li) });
   $('rankmsg').textContent=msg||'';
 }
 async function api(url,body){
   try{ const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
-    const d=await r.json().catch(()=>({})); return r.ok?d:{error:(d&&d.error)||'Falhou ('+r.status+').',status:r.status} }catch(e){ return { error:'Sem conexão.' } }
+    const d=await r.json().catch(()=>({})); return r.ok?d:{...(d&&typeof d==='object'&&!Array.isArray(d)?d:{}),error:(d&&d.error)||'Falhou ('+r.status+').',status:r.status} }catch(e){ return { error:'Sem conexão.' } }
 }
 async function rankSend(name){
   if(!best) return { error:'Faça pontos pra entrar no ranking.' };
@@ -1389,8 +1232,10 @@ function rankNote(){
 }
 async function openRank(tab){
   rankTab=tab||rankTab; const day=rankTab==='day', r=dailyRec(), want=rankTab;
-  $('rankmodal').hidden=false; $('rankname').value=rkName(); $('rankmsg').textContent='Carregando…'; $('ranklist').textContent='';
-  for(const t of ['all','day']){ const b=$('tab-'+t); b.setAttribute('aria-selected',String(t===rankTab)); b.classList.toggle('on',t===rankTab) }
+  $('rankmodal').hidden=false; $('rankname').value=rkName(); $('rankmsg').textContent='Carregando…'; $('ranklist').textContent=''; $('rankprev').hidden=true;
+  for(const t of ['all','day','week']){ const b=$('tab-'+t); b.setAttribute('aria-selected',String(t===rankTab)); b.classList.toggle('on',t===rankTab) }
+  if(rankTab==='week') return weekRank();
+  $('rankplay').textContent='Jogar o mapa de hoje';
   $('ranktitle').textContent=day?'📅 Mapa do dia':'🏆 Ranking';
   $('ranksend').textContent=day?'Enviar resultado':'Enviar recorde';
   $('rankform').hidden=day?!(r&&!r.sent):!best;
@@ -1403,8 +1248,9 @@ async function autoSubmit(){ const n=rkName(); if(n&&best) await rankSend(n) }
 $('rank').onclick=()=>{ menuSet(false); openRank('all') };
 $('tab-all').onclick=()=>openRank('all');
 $('tab-day').onclick=()=>openRank('day');
-$('rankplay').onclick=()=>{ $('rankmodal').hidden=true; openDaily() };
-$('endrank').onclick=()=>{ play('click'); openRank(mode==='daily'?'day':'all') };
+$('tab-week').onclick=()=>openRank('week');
+$('rankplay').onclick=()=>{ $('rankmodal').hidden=true; if(rankTab==='week') openWeek(); else openDaily() };
+$('endrank').onclick=()=>{ play('click'); openRank(mode==='daily'?'day':mode==='week'?'week':'all') };
 $('rankclose').onclick=()=>{ $('rankmodal').hidden=true };
 $('rankmodal').addEventListener('click',e=>{ if(e.target.id==='rankmodal') $('rankmodal').hidden=true });
 $('rankform').onsubmit=async e=>{ e.preventDefault(); const name=cleanTxt($('rankname').value,16); if(!name){ $('rankname').focus(); return }
@@ -1422,9 +1268,11 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ menuSet(false); $
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='z'&&!e.target.closest?.('input,textarea,[contenteditable]')&&$('rankmodal').hidden&&$('sheetmodal').hidden){ e.preventDefault(); undo() }
 });
-$('next').onclick=()=>{play('click'); if(tut) return tut.lesson<TUT.length-1?startTutorial(tut.lesson+1):endTutorial(); const up=levelUp(); if(up) lvlWins=0; fresh(up?lvl+1:lvl)};
-$('again').onclick=()=>{play('click'); if(mode==='challenge'){ run=0; return newGame(ch.lvl,ch.seed) } fresh(lvl,true)};
-$('how').onclick=()=>{play('click'); if(tut) return endTutorial(); if(mode!=='run') exitMode(); startTutorial()};
+$('next').onclick=()=>{play('click'); if(tut) return tut.lesson<TUT.length-1?startTutorial(tut.lesson+1):endTutorial();
+  if(mode==='week') return ch&&ch.fin&&!ch.res?weekSend(ch):openWeek(); // sem resposta do servidor: tenta de novo
+  const up=levelUp(); if(up) lvlWins=0; fresh(up?lvl+1:lvl)};
+$('again').onclick=()=>{play('click'); if(mode==='week') return exitMode(); if(mode==='challenge'){ run=0; return newGame(ch.lvl,ch.seed) } fresh(lvl,true)};
+$('how').onclick=()=>{play('click'); if(tut) return endTutorial(); if(mode!=='run'&&!exitMode()) return; startTutorial()};
 
 //META-START — modos (desafio por link, mapa do dia), estatísticas, conquistas e perfil
 const MK=KEY+'-m-'; // um slot salvo por modo especial; a partida normal segue em KEY
@@ -1435,22 +1283,29 @@ function setMode(m){ mode=m; try{ localStorage.setItem(KEY+'-mode',m) }catch(e){
 function mapLabel(){
   const sz=' · '+n+'×'+n;
   if(mode==='daily') return 'Mapa do dia '+ch.day.slice(8,10)+'/'+ch.day.slice(5,7)+sz;
+  if(mode==='week') return 'Semanal · '+brl(ch.stake)+sz;
   return (mode==='challenge'?'Desafio · ':'')+'Mapa nº '+String(seed).padStart(5,'0')+sz;
 }
 function modeNext(){
   if(mode==='daily') return 'mapa do dia';
+  if(mode==='week') return 'aposta '+brl(ch.stake)+' · '+xf(WEEK.LEVEL_MULT[lvl]);
   return ch&&ch.t?(ch.by||'Meta')+': '+fmt(ch.t):'desafio';
 }
+// devolve false se o jogador desistiu de sair (rodada do semanal valendo)
 function enterMode(m,info,saved){
+  if(!weekLeave()) return false;
   if(mode==='run'&&!tut) save(); // guarda a partida normal antes de sair dela
   setMode(m); ch=info; run=0; lvlWins=0; extra=0; streak=0;
   newGame(info.lvl,info.seed,saved);
+  return true;
 }
 function exitMode(){
-  if(mode==='challenge'||ended()) try{ localStorage.removeItem(MK+mode) }catch(e){}
+  if(!weekLeave()) return false;
+  if(mode==='challenge'||mode==='week'||ended()) try{ localStorage.removeItem(MK+mode) }catch(e){}
   setMode('run'); ch=null; run=0; lvlWins=0; extra=0; streak=0;
   let st=null; try{ st=JSON.parse(localStorage.getItem(KEY)||'null') }catch(e){}
   if(st&&LV[st.lvl]&&st.seed) newGame(st.lvl,st.seed,st); else newGame(0);
+  return true;
 }
 // ?seed=12345&lvl=2&t=83&by=Nome  (lvl de 1 = Fácil a 5 = Mestre+; t = segundos de quem desafiou)
 function readLink(){
@@ -1466,15 +1321,17 @@ function metaStart(){
   const link=readLink();
   if(link){ setMode('challenge'); ch=link; newGame(link.lvl,link.seed); return true }
   let m=''; try{ m=localStorage.getItem(KEY+'-mode')||'' }catch(e){}
-  const s=m==='challenge'||m==='daily'?slotLoad(m):null;
-  if(s&&s.ch&&LV[s.ch.lvl]&&s.ch.seed&&modeAlive(m,s.ch)){ setMode(m); ch=s.ch; newGame(s.ch.lvl,s.ch.seed,s); return true }
+  const s=m==='challenge'||m==='daily'||m==='week'?slotLoad(m):null;
+  if(s&&s.ch&&LV[s.ch.lvl]&&s.ch.seed&&modeAlive(m,s.ch)){ setMode(m); ch=s.ch; newGame(s.ch.lvl,s.ch.seed,s); if(m==='week') weekCheck(); return true }
   setMode('run'); return false;
 }
-const modeAlive=(m,info)=>m==='challenge'||(m==='daily'&&info.day===today());
+const modeAlive=(m,info)=>m==='challenge'||(m==='daily'&&info.day===today())||(m==='week'&&!!info.roundId&&+info.t0l>0);
 function metaAfter(){
-  $('new').textContent=mode==='run'?'Novo mapa':mode==='daily'?'Sair do mapa do dia':'Sair do desafio';
-  $('dare').hidden=!(solved&&!tut); $('endrank').textContent=mode==='daily'?'Ranking do dia':'Ver ranking';
+  $('end').classList.toggle('wk',mode==='week');
+  $('new').textContent=mode==='run'?'Novo mapa':mode==='daily'?'Sair do mapa do dia':mode==='week'?'Sair do semanal':'Sair do desafio';
+  $('dare').hidden=!(solved&&!tut)||mode==='week'; $('endrank').textContent=mode==='daily'?'Ranking do dia':'Ver ranking';
   $('daily').textContent='📅 Mapa do dia'+((dailyRec()||{}).done?' ✓':'');
+  if(mode==='week'&&!tut&&ended()) return weekEndUI();
   if(solved&&!tut&&mode==='run'&&winInfo) $('enddetail').appendChild(el('p','vs',winInfo.xl?`♥ Vida extra! ${streak} vitórias seguidas.`
     :extra>=XL_MAX?`${streak} vitórias seguidas · vidas extras no máximo.`:`Sequência: ${streak%XL_EVERY}/${XL_EVERY} vitórias pra ganhar uma vida extra.`));
   if(tut||!ended()||mode==='run') return;
@@ -1503,7 +1360,7 @@ function openDaily(){
   if(r&&r.done) return openRank('day');
   if(mode==='daily') return;
   const s=slotLoad('daily');
-  enterMode('daily',info,s&&s.ch&&s.ch.day===info.day?s:null);
+  if(!enterMode('daily',info,s&&s.ch&&s.ch.day===info.day?s:null)) return;
   toast(`Mapa do dia · ${LVNAME[info.lvl]} · uma tentativa valendo ranking`);
 }
 async function dailySend(){
@@ -1561,7 +1418,7 @@ function openStats(){
     t.appendChild(tr) });
   b.append(el('h3','','Por nível'),t,el('h3','','Últimas partidas'));
   if(!s.games.length){ b.appendChild(el('p','muted','Jogue um mapa pra começar o histórico.')); return }
-  const ul=el('ul','recent'), MODE={d:' · mapa do dia',c:' · desafio'};
+  const ul=el('ul','recent'), MODE={d:' · mapa do dia',c:' · desafio',w:' · semanal'};
   for(const g of s.games.slice(0,15)){
     const li=el('li'), left=el('span');
     left.append(el('span',g.w?'ok':'ko',g.w?'✓ ':'✕ '),document.createTextNode(`${LVNAME[g.l]||'?'} · ${fmt(g.s)} · ${g.p} pts`));
@@ -1721,13 +1578,201 @@ async function shareChallenge(){
   try{ await navigator.clipboard.writeText(text+' '+u.href); toast('Link do desafio copiado!') }catch(e){ window.prompt('Copie o link do desafio:',u.href) }
 }
 $('dare').onclick=()=>{ play('click'); shareChallenge() };
+// Semanal (R$ virtuais): dinheiro de mentira, competição da semana entre amigos; nada se compra, nada se saca.
+// O servidor (api/week.js) guarda o saldo, sorteia a seed, mede o tempo e confere a solução; aqui ficam a aposta,
+// a projeção do prêmio durante o mapa e o quadro do resultado. As regras numéricas são as de core.js (WEEK).
+// ch = { roundId, seed, lvl, stake, week, balance (já sem a aposta), t0l (Date.now() da aposta no relógio daqui),
+//        fin (o que foi enviado no fim), res (resposta do servidor: resumo da rodada + saldo + posição) }
+const brl=v=>'R$\u00a0'+Math.round(+v||0).toLocaleString('pt-BR');
+const xf=v=>'×'+(+v).toFixed(2).replace('.',',');
+const WKL=KEY+'-wk';
+let weekReq=0;
+const weekSecs=()=>Math.min(LV[lvl].t,elapsed/1000);
+const weekProj=()=>weekPayout(ch.stake,lvl,weekSecs(),mistakes);
+const weekLive=()=>mode==='week'&&!!ch&&!tut&&!ended();
+const weekNo=wk=>'Semana '+String(wk||'').slice(-2).replace(/^0/,'');
+function weekLeft(ends){ const s=Math.max(0,(ends-Date.now())/1000|0), d=s/86400|0, h=s%86400/3600|0, m=s%3600/60|0; return d?`${d}d ${h}h`:h?`${h}h ${m}min`:`${m}min` }
+const weekGet=()=>api('/api/week?id='+encodeURIComponent(rkId()));
+// sair no meio da rodada perde a aposta: confirma e avisa o servidor
+function weekLeave(){
+  if(!weekLive()) return true;
+  if(!confirm(`Sair agora perde a aposta de ${brl(ch.stake)} (R$ virtuais). Sair mesmo?`)) return false;
+  lost='saiu'; drag=null; weekFinish('lose','saiu'); return true;
+}
+// liga/desliga o placar do semanal (saldo, aposta, projeção); devolve se está ligado
+function weekChrome(on){
+  const sc=$('pts').closest('.score');
+  if(sc.classList.contains('wk')!==on){
+    sc.classList.toggle('wk',on); $('wkbar').hidden=$('wksub').hidden=$('stakebox').hidden=!on;
+    $('ptslab').textContent=on?'Se terminar agora':'Pontos'; $('bestlab').textContent=on?'Saldo':'Recorde';
+  }
+  return on;
+}
+function weekHud(){
+  const r=ch.res, done=ended(), c=counts(), pe=$('pts'), sc=pe.closest('.score');
+  $('ptslab').textContent=!done?'Se terminar agora':r?(r.result==='win'?'Prêmio':'Aposta perdida'):'Conferindo…';
+  pe.textContent=!done||(solved&&!r)?brl(weekProj()):r&&r.result==='win'?brl(r.payout):'−'+brl(ch.stake);
+  $('best').textContent=brl(r?r.balance:ch.balance); $('stake').textContent=brl(ch.stake);
+  // barra do caminho: só o que o jogador assentou (as peças dadas já começam no lugar)
+  const g0=given.reduce((a,v,i)=>a+(!v?0:P.cell[i]===CRUZ?((v&(N|S))?1:0)+((v&(E|W))?1:0):1),0);
+  $('wkfill').style.width=Math.max(0,Math.min(100,Math.round(100*(c.placed-g0)/Math.max(1,P.total-g0))))+'%';
+  const m=weekMult(lvl,weekSecs(),mistakes);
+  $('wksub').textContent=done?`aposta ${brl(ch.stake)}`+(r&&r.mult?' '+xf(r.mult.total):'')
+    :`${xf(m.m)} · `+(mistakes<WEEK.ERR_MULT.length-1?`próximo erro −${brl(weekProj()-weekPayout(ch.stake,lvl,weekSecs(),mistakes+1))}`:'mais um erro perde a aposta');
+  if(mistakes>(weekHud.err||0)){ sc.classList.remove('cut'); void sc.offsetWidth; sc.classList.add('cut'); setTimeout(()=>sc.classList.remove('cut'),800) }
+  weekHud.err=mistakes;
+}
+function weekWon(){
+  winInfo={gain:0,tb:0,lb:0,pb:0,xl:false,stars:mistakes===0?3:mistakes===1?2:1};
+  onEnd(true); weekFinish('win');
+}
+function weekFinish(result,reason){
+  const c=ch; if(!c||c.res||c.fin) return;
+  c.fin={result,reason:reason||'',errors:mistakes}; if(result==='win') c.fin.pm=Array.from(pm);
+  save(); weekSend(c);
+}
+async function weekSend(c){
+  if(c.sending) return; c.sending=true; c.err='';
+  if(ch===c) weekEndUI();
+  const d=await api('/api/week',{action:'finish',id:rkId(),token:rkTok(),roundId:c.roundId,...c.fin});
+  c.sending=false;
+  if(d.last&&d.last.roundId===c.roundId) c.res={...d.last,balance:d.balance,rank:d.rank,broke:d.broke};
+  else if(d.status===409&&d.balance!==undefined) c.res={result:'lose',reason:'fechada',payout:0,stake:c.stake,balance:d.balance,rank:d.rank,broke:d.broke};
+  else c.err=(d.error||'Não deu pra falar com o servidor.')+' Seu resultado fica guardado aqui; tente de novo.';
+  if(ch!==c||mode!=='week') return;
+  save(); hud(); weekEndUI();
+}
+const WHY={tempo:'Tempo esgotado',vidas:'Descarrilou',saiu:'Saiu do mapa',expirou:'Rodada expirou',solucao:'Solução não conferiu',fechada:'Rodada encerrada',perdeu:'Aposta perdida'};
+function weekEndUI(){
+  if(mode!=='week'||!ch||tut||!ended()) return;
+  const c=ch, r=c.res, d=$('enddetail');
+  $('end').classList.toggle('lose',r?r.result!=='win':!!lost); $('end').classList.add('wk');
+  $('again').hidden=false; $('again').textContent='Voltar ao jogo normal';
+  $('endrank').hidden=false; $('endrank').textContent='Ranking da semana'; $('dare').hidden=true;
+  d.textContent='';
+  if(!r){
+    $('endtitle').textContent=solved?'Conferindo o prêmio…':(WHY[lost]||'Aposta perdida');
+    d.appendChild(el('p','vs',c.err||'Conferindo com o servidor…'));
+    $('next').textContent=c.err?'Tentar de novo':'Nova aposta';
+    return;
+  }
+  const tot=el('span','total');
+  if(r.result==='win'){
+    const m=r.mult||{lvl:1,time:1,err:1,total:1}, chips=el('span','chips'), net=r.payout-r.stake;
+    $('endtitle').textContent='Linha concluída '+'★'.repeat(3-Math.min(2,r.errors|0))+'☆'.repeat(Math.min(2,r.errors|0));
+    tot.append(brl(r.payout),el('small','','de prêmio'));
+    for(const [ic,lab,v] of [['▲','Nível',m.lvl],['⏱','Tempo',m.time],['✓','Erros',m.err]]){ const s=el('span','chip'); s.append(el('i','',ic+' '+lab),el('b','',xf(v))); chips.appendChild(s) }
+    d.append(tot,chips,el('p','vs',`Aposta ${brl(r.stake)} ${xf(m.total)} = ${brl(r.payout)} · ${net>=0?'lucro':'prejuízo'} de ${brl(Math.abs(net))}`));
+  } else {
+    $('endtitle').textContent=WHY[r.reason]||'Aposta perdida';
+    tot.append('−'+brl(r.stake),el('small','','aposta perdida')); d.appendChild(tot);
+    if(solved) d.appendChild(el('p','vs',r.reason==='tempo'?'A vitória chegou ao servidor depois do tempo do nível.':'O servidor não aceitou essa solução.'));
+    else if(lost&&lost!=='saiu') d.appendChild(el('p','vs','O caminho certo aparece em vermelho.'));
+  }
+  d.appendChild(el('p','vs',`Saldo: ${brl(r.balance)}`+(r.rank?` · ${r.rank}º na semana`:'')+' · R$ virtuais'));
+  if(r.broke) d.appendChild(el('p','vs',`💥 Quebrou! Seu saldo volta a ${brl(WEEK.START)} na segunda. Os outros modos continuam liberados.`));
+  $('next').textContent=r.broke?'Ver carteira':'Nova aposta';
+}
+// ao reabrir o jogo no meio de uma rodada: acerta o relógio com o do servidor ou descobre que ela já fechou
+async function weekCheck(){
+  const c=ch, d=await weekGet(); if(ch!==c||mode!=='week'||d.error||c.res) return;
+  if(ended()){ if(c.fin) weekSend(c); else weekFinish(solved?'win':'lose',lost); return }
+  if(d.round&&d.round.roundId===c.roundId){ c.t0l=Date.now()-d.round.elapsed; save(); return }
+  const L=d.last&&d.last.roundId===c.roundId?d.last:{result:'lose',reason:'fechada',payout:0,stake:c.stake};
+  c.res={...L,balance:d.balance,rank:d.rank,broke:d.broke}; c.fin={result:'lose'};
+  lost=L.reason==='expirou'?'expirou':'fechada'; drag=null; after(false);
+}
+function weekEnter(round,w){
+  const s=slotLoad('week'), saved=s&&s.ch&&s.ch.roundId===round.roundId?s:null;
+  const info={roundId:round.roundId,seed:round.seed,lvl:round.lvl,stake:round.stake,week:w.week,balance:w.balance,t0l:Date.now()-round.elapsed,fin:null,res:null};
+  $('sheetmodal').hidden=true; weekHud.err=saved?saved.mistakes|0:0;
+  if(!enterMode('week',info,saved)) return;
+  if(ended()) weekFinish(solved?'win':'lose',lost); // terminou aqui, mas o servidor não chegou a saber
+  else toast(`Valendo ${brl(round.stake)} (R$ virtuais) no ${LVNAME[round.lvl]}. O relógio já está correndo!`);
+}
+function weekRules(){
+  const ul=el('ul','wkrules');
+  for(const t of [`Prêmio = aposta × nível × tempo × erros. Nível: ${WEEK.LEVEL_MULT.map(xf).join(', ')} (Fácil a Mestre+).`,
+    `Tempo: ${xf(WEEK.TIME_MAX)} terminando na hora, caindo até ${xf(WEEK.TIME_MIN)} no fim do relógio, que corre desde a aposta.`,
+    `Erros: 1 → ${xf(WEEK.ERR_MULT[1])}, 2 → ${xf(WEEK.ERR_MULT[2])}. Sem dicas neste modo.`,
+    'Perde a aposta: vidas ou tempo acabando, sair do mapa ou largar a rodada aberta.',
+    'Uma rodada por vez. Saldo zerado = quebrou até segunda. A semana vai de segunda 00:00 a domingo 23:59 (Brasília).']) ul.appendChild(el('li','',t));
+  return ul;
+}
+function weekPicker(box,w){
+  let pref={}; try{ pref=JSON.parse(localStorage.getItem(WKL)||'{}')||{} }catch(e){}
+  const bal=w.balance, ok=v=>v==='all'||v<=bal;
+  // "Tudo" nunca vem marcado de antemão: só a última aposta fixa é lembrada
+  let stake=WEEK.STAKES.includes(pref.stake)&&ok(pref.stake)?pref.stake:ok(100)?100:'all', lv=LV[pref.lvl]?pref.lvl:1;
+  const sv=()=>stake==='all'?bal:stake;
+  const sg=el('div','opts'), lg=el('div','opts'), prev=el('p','wkprev'), msg=el('p','muted',''), go=el('button','primary',''); go.type='button';
+  const pick=(g,b)=>{ for(const x of g.children) x.setAttribute('aria-pressed',String(x===b)) };
+  const upd=()=>{ const s=sv(); prev.textContent=''; prev.append('Vencendo: ',el('b','',brl(weekPayout(s,lv,LV[lv].t,2))+' a '+brl(weekPayout(s,lv,0,0))),' · perdendo: −'+brl(s));
+    go.textContent=`Apostar ${brl(s)} e jogar` };
+  for(const v of [...WEEK.STAKES,'all']){ const b=el('button','',v==='all'?'Tudo':brl(v)); b.type='button';
+    if(v==='all') b.appendChild(el('small','',brl(bal)));
+    b.disabled=!ok(v); b.setAttribute('aria-pressed',String(v===stake)); b.onclick=()=>{ stake=v; pick(sg,b); upd(); play('click') }; sg.appendChild(b) }
+  LV.forEach((L,k)=>{ const b=el('button','',LVNAME[k]); b.type='button'; b.appendChild(el('small','',xf(WEEK.LEVEL_MULT[k])));
+    b.setAttribute('aria-pressed',String(k===lv)); b.onclick=()=>{ lv=k; pick(lg,b); upd(); play('click') }; lg.appendChild(b) });
+  const nf=rkName()?null:field('Seu nome no ranking da semana','text','',16);
+  upd();
+  go.onclick=async()=>{
+    if(nf){ const n=cleanTxt(nf.input.value,16); if(!n){ msg.textContent='Escolha um nome.'; nf.input.focus(); return } try{ localStorage.setItem(RK+'-name',n) }catch(e){} syncProfile() }
+    try{ localStorage.setItem(WKL,JSON.stringify({stake,lvl:lv})) }catch(e){}
+    go.disabled=true; msg.textContent='Apostando…';
+    const r=await api('/api/week',{action:'start',id:rkId(),token:rkTok(),name:rkName(),stake,lvl:lv});
+    go.disabled=false;
+    if(r.error){ msg.textContent=r.error; if(r.round||r.broke){ toast(r.error); openWeek() } return }
+    play('click'); weekEnter(r.round,r);
+  };
+  box.append(el('h3','','Aposta'),sg,el('h3','','Nível'),lg,prev);
+  if(nf) box.appendChild(nf.wrap);
+  box.append(go,msg);
+}
+async function openWeek(){
+  play('click');
+  const b=sheet('💰 Semanal R$'), req=++weekReq, box=el('div','wkbox');
+  b.append(el('p','wkfake',`Dinheiro de mentira: R$ virtuais só pra competir com os amigos. Nada se compra, nada se saca. Todo mundo começa a semana com ${brl(WEEK.START)}.`),box);
+  box.appendChild(el('p','muted','Abrindo a carteira…'));
+  const d=await weekGet();
+  if(req!==weekReq||$('sheetmodal').hidden) return;
+  box.textContent='';
+  if(d.error){ box.appendChild(el('p','muted','Não deu pra abrir a carteira: '+d.error)) }
+  else{
+    box.appendChild(tiles([['Saldo',brl(d.balance)],['Posição',d.rank?d.rank+'º':'–'],[weekNo(d.week)+' fecha em',weekLeft(d.ends)]]));
+    if(d.last) box.appendChild(el('p','muted','Última rodada: '+(d.last.result==='win'?`ganhou ${brl(d.last.payout)} apostando ${brl(d.last.stake)}`:`perdeu ${brl(d.last.stake)}`)+` no ${LVNAME[d.last.lvl]||'?'}.`));
+    const btn=(cls,txt,fn)=>{ const x=el('button',cls,txt); x.type='button'; x.onclick=fn; box.appendChild(x); return x };
+    if(weekLive()&&d.round&&d.round.roundId===ch.roundId) btn('primary','Voltar ao mapa',()=>{ $('sheetmodal').hidden=true });
+    else if(d.round){ box.appendChild(el('p','wkprev',`Rodada aberta: ${brl(d.round.stake)} no ${LVNAME[d.round.lvl]}. O relógio continua correndo.`)); btn('primary','Continuar rodada',()=>weekEnter(d.round,d)) }
+    else if(d.broke) box.appendChild(el('p','wkprev',`💥 Quebrou! Seu saldo volta a ${brl(WEEK.START)} na segunda. Dá pra jogar os outros modos normalmente.`));
+    else weekPicker(box,d);
+  }
+  const rk=el('button','','🏆 Ranking da semana'); rk.type='button'; rk.onclick=()=>{ $('sheetmodal').hidden=true; openRank('week') }; box.appendChild(rk);
+  if(mode==='week'&&!weekLive()){ const out=el('button','','Voltar ao jogo normal'); out.type='button'; out.onclick=()=>{ $('sheetmodal').hidden=true; exitMode() }; box.appendChild(out) }
+  box.appendChild(weekRules());
+}
+async function weekRank(){
+  $('ranktitle').textContent='💰 Semana R$'; $('rankform').hidden=true;
+  $('rankplay').textContent='Apostar na semanal'; $('rankplay').hidden=weekLive();
+  const d=await api('/api/week?rank=week&id='+encodeURIComponent(rkId()));
+  if(rankTab!=='week'||$('rankmodal').hidden) return;
+  if(d.error||!Array.isArray(d.list)){ $('rankmsg').textContent='Não deu pra carregar o ranking da semana.'; return }
+  const list=d.list.slice(); if(d.me&&d.me.rank>list.length) list.push({...d.me,pos:d.me.rank});
+  drawRank(list,`${weekNo(d.week)} · fecha em ${weekLeft(d.ends)} · R$ virtuais (dinheiro de mentira)`+(d.me?` · você: ${d.me.rank}º`:''));
+  const pv=(d.prev&&d.prev.list)||[], pe=$('rankprev'); pe.textContent='';
+  if(pv.length){ pe.append('Campeões da semana passada: ');
+    pv.forEach((e,k)=>{ if(k) pe.append(' · '); pe.append(['🥇','🥈','🥉'][k]+' '); pe.appendChild(el('b','',cleanTxt(e.name||'?',16))); pe.append(' '+brl(e.balance)) });
+    pe.hidden=false }
+}
+$('weekbtn').onclick=openWeek;
 //META-END
 
 let lastTick=performance.now(),tk=0,lastBeep=-1;
 setInterval(()=>{
   const now=performance.now(),dt=now-lastTick; lastTick=now;
-  if(tut||!started||ended()||document.hidden) return;
-  elapsed+=Math.min(dt,1000);
+  // semanal: o tempo vem do relógio de parede desde a aposta (o do servidor não para com a aba escondida)
+  if(mode==='week'&&ch&&!tut&&started&&!ended()) elapsed=Math.max(0,Date.now()-ch.t0l);
+  else{ if(tut||!started||ended()||document.hidden) return; elapsed+=Math.min(dt,1000) }
   if(elapsed>=LV[lvl].t*1000){ elapsed=LV[lvl].t*1000; drag=null; lose('tempo'); after(false) }
   else{ hud(); const left=Math.ceil(LV[lvl].t-elapsed/1000); if(left<=10&&left!==lastBeep){lastBeep=left; play('tick')} }
   if(++tk%20===0) save();
