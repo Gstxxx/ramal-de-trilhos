@@ -12,7 +12,7 @@ function cleanStats(s) {
   const int = (v, hi) => (isInt(v, 0, hi) ? v : null);
   const out = {
     games: int(s.games, 1e7), wins: int(s.wins, 1e6), best: int(s.best, 1e7),
-    maxLvl: int(s.maxLvl, 3), streak: int(s.streak, 10000), streakMax: int(s.streakMax, 10000),
+    maxLvl: int(s.maxLvl, 4), streak: int(s.streak, 10000), streakMax: int(s.streakMax, 10000),
   };
   if (Object.values(out).some((v) => v === null)) return null;
   if (!Array.isArray(s.ach) || s.ach.length > 32) return null;

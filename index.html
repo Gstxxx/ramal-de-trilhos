@@ -1386,7 +1386,7 @@ function exitMode(){
   let st=null; try{ st=JSON.parse(localStorage.getItem(KEY)||'null') }catch(e){}
   if(st&&LV[st.lvl]&&st.seed) newGame(st.lvl,st.seed,st); else newGame(0);
 }
-// ?seed=12345&lvl=2&t=83&by=Nome  (lvl de 1 = Fácil a 4 = Mestre; t = segundos de quem desafiou)
+// ?seed=12345&lvl=2&t=83&by=Nome  (lvl de 1 = Fácil a 5 = Mestre+; t = segundos de quem desafiou)
 function readLink(){
   let q; try{ q=new URLSearchParams(location.search) }catch(e){ return null }
   if(!q.has('seed')) return null;
