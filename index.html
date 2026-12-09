@@ -280,6 +280,13 @@ button:disabled{opacity:.4;cursor:default}
 /* meta: desafio, mapa do dia, estatísticas, conquistas, perfil */
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;max-width:min(92vw,420px);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .end .vs{margin:10px 0 0;font-size:15px;font-weight:600}
+.tabs{display:flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden;flex:none}
+.tabs button{flex:1;border:0;border-radius:0;padding:7px 4px}
+.tabs button+button{border-left:2px solid var(--ink)}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+#ranklist li{grid-template-columns:34px 1fr auto auto}
+#ranklist .tm{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.menupop{max-height:min(70dvh,520px);overflow-y:auto}
 </style>
 </head>
 <body>
@@ -316,6 +323,7 @@ button:disabled{opacity:.4;cursor:default}
         <button type="button" id="menubtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <div class="menupop" id="menupop" hidden>
           <button type="button" id="rank">🏆 Ranking</button>
+          <button type="button" id="daily">📅 Mapa do dia</button>
           <button type="button" id="how">Como jogar</button>
           <button type="button" id="snd" aria-pressed="true">Som ✓</button>
           <button type="button" id="new" class="primary">Novo mapa</button>
@@ -331,9 +339,11 @@ button:disabled{opacity:.4;cursor:default}
 <div class="modal" id="rankmodal" hidden role="dialog" aria-modal="true" aria-labelledby="ranktitle">
   <div class="sheet">
     <h2 id="ranktitle">🏆 Ranking</h2>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-all">Geral</button><button type="button" role="tab" id="tab-day">Hoje</button></div>
     <ol id="ranklist"></ol>
     <p id="rankmsg"></p>
-    <form id="rankform"><input id="rankname" maxlength="16" placeholder="Seu nome" autocomplete="nickname"><button type="submit" class="primary">Enviar recorde</button></form>
+    <form id="rankform"><input id="rankname" maxlength="16" placeholder="Seu nome" autocomplete="nickname"><button type="submit" class="primary" id="ranksend">Enviar recorde</button></form>
+    <button type="button" class="primary" id="rankplay" hidden>Jogar o mapa de hoje</button>
     <button type="button" id="rankclose">Fechar</button>
   </div>
 </div>
@@ -891,32 +901,54 @@ const RK=KEY+'-rank';
 const rkId=()=>{ let id=''; try{ id=localStorage.getItem(RK+'-id')||'' }catch(e){} if(!id){ id=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()); try{localStorage.setItem(RK+'-id',id)}catch(e){} } return id };
 const rkName=()=>{ try{ return localStorage.getItem(RK+'-name')||'' }catch(e){ return '' } };
 function drawRank(list,msg){
-  const ol=$('ranklist'); ol.textContent=''; const me=rkId();
-  if(!list.length){ const li=document.createElement('li'); li.textContent='Ninguém no ranking ainda. Seja o primeiro!'; li.style.display='block'; ol.appendChild(li) }
-  list.forEach((e,k)=>{ const li=document.createElement('li'); if(e.id===me) li.className='me';
-    for(const [c,t] of [['pos',k+1],['nm',e.name],['sc',e.score]]){ const sp=document.createElement('span'); sp.className=c; sp.textContent=t; li.appendChild(sp) }
+  const ol=$('ranklist'); ol.textContent=''; const me=rkId(), day=rankTab==='day';
+  if(!list.length){ const li=el('li','',day?'Ninguém jogou o mapa de hoje ainda. Seja o primeiro!':'Ninguém no ranking ainda. Seja o primeiro!'); li.style.display='block'; ol.appendChild(li) }
+  list.forEach((e,k)=>{ const li=el('li',e.id===me?'me':'');
+    li.append(el('span','pos',String(k+1)),el('span','nm',cleanTxt(e.name||'?',16)),el('span','tm',day?(e.won?fmt(e.secs):'✕'):''),el('span','sc',String(+e.score||0)));
     ol.appendChild(li) });
   $('rankmsg').textContent=msg||'';
 }
-async function rankFetch(){ try{ const r=await fetch('/api/ranking',{cache:'no-store'}); if(!r.ok) throw 0; return await r.json() }catch(e){ return null } }
+async function api(url,body){
+  try{ const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+    const d=await r.json().catch(()=>({})); return r.ok?d:{error:(d&&d.error)||'Falhou ('+r.status+').',status:r.status} }catch(e){ return { error:'Sem conexão.' } }
+}
 async function rankSend(name){
   if(!best) return { error:'Faça pontos pra entrar no ranking.' };
-  try{ const r=await fetch('/api/ranking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:rkId(),name,score:best})});
-    const d=await r.json(); return r.ok?d:{error:d.error||'Falhou'} }catch(e){ return { error:'Sem conexão.' } }
+  return api('/api/ranking',{id:rkId(),name,score:best});
 }
-async function openRank(){
+let rankTab='all';
+function rankNote(){
+  if(rankTab==='all') return best?`Seu recorde: ${best}`:'Faça pontos pra entrar no ranking.';
+  const r=dailyRec();
+  if(!r) return mode==='daily'?'Termine o mapa de hoje pra entrar no ranking do dia.':'Você ainda não jogou o mapa de hoje.';
+  return `Seu resultado hoje: ${r.score} pontos${r.won?' em '+fmt(r.secs):' (descarrilou)'}`+(r.sent?'.':'. Envie pra entrar no ranking.');
+}
+async function openRank(tab){
+  rankTab=tab||rankTab; const day=rankTab==='day', r=dailyRec(), want=rankTab;
   $('rankmodal').hidden=false; $('rankname').value=rkName(); $('rankmsg').textContent='Carregando…'; $('ranklist').textContent='';
-  $('rankform').hidden=!best; const list=await rankFetch();
-  if(list) drawRank(list, best?`Seu recorde: ${best}`:'Faça pontos pra entrar no ranking.'); else $('rankmsg').textContent='Não deu pra carregar o ranking.';
+  for(const t of ['all','day']){ const b=$('tab-'+t); b.setAttribute('aria-selected',String(t===rankTab)); b.classList.toggle('on',t===rankTab) }
+  $('ranktitle').textContent=day?'📅 Mapa do dia':'🏆 Ranking';
+  $('ranksend').textContent=day?'Enviar resultado':'Enviar recorde';
+  $('rankform').hidden=day?!(r&&!r.sent):!best;
+  $('rankplay').hidden=!day||!!r||mode==='daily';
+  const list=await api(day?'/api/ranking?day='+today():'/api/ranking');
+  if(want!==rankTab) return; // trocou de aba enquanto carregava
+  if(Array.isArray(list)) drawRank(list,rankNote()); else $('rankmsg').textContent='Não deu pra carregar o ranking.';
 }
 async function autoSubmit(){ const n=rkName(); if(n&&best) await rankSend(n) }
-$('rank').onclick=()=>{ menuSet(false); openRank() };
-$('endrank').onclick=()=>{ play('click'); openRank() };
+$('rank').onclick=()=>{ menuSet(false); openRank('all') };
+$('tab-all').onclick=()=>openRank('all');
+$('tab-day').onclick=()=>openRank('day');
+$('rankplay').onclick=()=>{ $('rankmodal').hidden=true; openDaily() };
+$('endrank').onclick=()=>{ play('click'); openRank(mode==='daily'?'day':'all') };
 $('rankclose').onclick=()=>{ $('rankmodal').hidden=true };
 $('rankmodal').addEventListener('click',e=>{ if(e.target.id==='rankmodal') $('rankmodal').hidden=true });
-$('rankform').onsubmit=async e=>{ e.preventDefault(); const name=$('rankname').value.trim().slice(0,16); if(!name){ $('rankname').focus(); return }
+$('rankform').onsubmit=async e=>{ e.preventDefault(); const name=cleanTxt($('rankname').value,16); if(!name){ $('rankname').focus(); return }
   try{localStorage.setItem(RK+'-name',name)}catch(e){} $('rankmsg').textContent='Enviando…';
-  const d=await rankSend(name); if(d.error) $('rankmsg').textContent=d.error; else { drawRank(d.list, `Você está em ${d.rank}º lugar!`); play('fanfare') } };
+  const d=rankTab==='day'?await dailySend():await rankSend(name);
+  if(d.error){ $('rankmsg').textContent=d.error; return }
+  if(rankTab==='day') $('rankform').hidden=true;
+  drawRank(d.list, d.already?'Você já tinha enviado o resultado de hoje.':d.rank?`Você está em ${d.rank}º lugar!`:'Enviado! Ainda fora do top, continue tentando.'); play('fanfare') };
 const menuSet=open=>{ $('menupop').hidden=!open; $('menubtn').setAttribute('aria-expanded',open) };
 $('menubtn').onclick=e=>{ e.stopPropagation(); menuSet($('menupop').hidden) };
 $('menupop').addEventListener('click',e=>{ if(e.target.closest('#how,#new')) menuSet(false) });
@@ -969,10 +1001,11 @@ function metaStart(){
   if(s&&s.ch&&LV[s.ch.lvl]&&s.ch.seed&&modeAlive(m,s.ch)){ setMode(m); ch=s.ch; newGame(s.ch.lvl,s.ch.seed,s); return true }
   setMode('run'); return false;
 }
-const modeAlive=(m,info)=>m==='challenge';
+const modeAlive=(m,info)=>m==='challenge'||(m==='daily'&&info.day===today());
 function metaAfter(){
   $('new').textContent=mode==='run'?'Novo mapa':mode==='daily'?'Sair do mapa do dia':'Sair do desafio';
-  $('dare').hidden=!(solved&&!tut);
+  $('dare').hidden=!(solved&&!tut); $('endrank').textContent=mode==='daily'?'Ranking do dia':'Ver ranking';
+  $('daily').textContent='📅 Mapa do dia'+((dailyRec()||{}).done?' ✓':'');
   if(tut||!ended()||mode==='run') return;
   $('next').textContent='Voltar ao jogo'; $('endrank').hidden=mode!=='daily';
   $('again').hidden=mode!=='challenge'; $('again').textContent='Tentar de novo';
@@ -983,7 +1016,40 @@ function metaAfter(){
       :me===ch.t?`Empate com ${who}: ${fmt(me)}.`:`${who} ainda ganha: ${fmt(ch.t)} contra seus ${fmt(me)}.`));
   }
 }
-function onEnd(won){}
+// Mapa do dia: seed e nível saem da data em UTC-3, então todo mundo joga o mesmo mapa; vale uma tentativa por dia.
+const today=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+function dayShift(day,k){ const d=new Date(day+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+k); return d.toISOString().slice(0,10) }
+function dailyInfo(day){
+  let h=2166136261; for(const c of 'ramal:'+day){ h^=c.charCodeAt(0); h=Math.imul(h,16777619) }
+  return {day,seed:(h>>>0)%99999+1,lvl:[3,1,1,1,2,2,2][new Date(day+'T12:00:00Z').getUTCDay()]}; // dom Mestre, seg–qua Médio, qui–sáb Difícil
+}
+const DK=KEY+'-daily';
+const dailyRaw=()=>{ try{ return JSON.parse(localStorage.getItem(DK)||'null') }catch(e){ return null } };
+const dailyRec=()=>{ const r=dailyRaw(); return r&&r.day===today()?r:null };
+function openDaily(){
+  menuSet(false); play('click');
+  const info=dailyInfo(today()), r=dailyRec();
+  if(r&&r.done) return openRank('day');
+  if(mode==='daily') return;
+  const s=slotLoad('daily');
+  enterMode('daily',info,s&&s.ch&&s.ch.day===info.day?s:null);
+  toast(`Mapa do dia · ${LVNAME[info.lvl]} · uma tentativa valendo ranking`);
+}
+async function dailySend(){
+  const r=dailyRaw();
+  if(!r||!r.done) return { error:'Jogue o mapa de hoje primeiro.' };
+  const d=await api('/api/ranking',{id:rkId(),name:rkName(),score:r.score,day:r.day,secs:r.secs,won:r.won});
+  if(!d.error){ r.sent=true; try{ localStorage.setItem(DK,JSON.stringify(r)) }catch(e){} }
+  return d;
+}
+$('daily').onclick=openDaily;
+function onEnd(won){
+  if(tut) return;
+  if(mode==='daily'){
+    try{ localStorage.setItem(DK,JSON.stringify({day:ch.day,done:true,won,score:Math.max(0,run+mapPts),secs:Math.max(1,Math.round(elapsed/1000)),sent:false})) }catch(e){}
+    if(rkName()) setTimeout(dailySend,0);
+  }
+}
 let toastT=0;
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{t.hidden=true},3200) }
 async function shareChallenge(){
