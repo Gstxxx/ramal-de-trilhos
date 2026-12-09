@@ -229,6 +229,12 @@ button:disabled{opacity:.4;cursor:default}
 #board .chimin{fill:var(--tunnel)}
 #board .lampc{fill:var(--lamp)}
 #board .puff{fill:var(--muted);opacity:0}
+#board .ln0 .stone{fill:color-mix(in srgb,var(--go) 55%,var(--stone))}
+#board .ln0 .sig{fill:var(--go)}
+#board .ln1 .stone{fill:color-mix(in srgb,var(--lamp) 60%,var(--stone))}
+#board .ln1 .sig{fill:var(--lamp)}
+#board .ln1 .boiler,#board .ln1 .roof{fill:var(--lamp)}
+#board .ln1 .cabr{fill:color-mix(in srgb,var(--lamp) 65%,#000)}
 #board .ob-w{fill:color-mix(in srgb,var(--draw) 32%,var(--board))}
 #board .ob-wv{stroke:var(--board);stroke-width:.05;stroke-linecap:round;fill:none;opacity:.8}
 #board .ob-m{fill:var(--stone)}
@@ -373,44 +379,57 @@ const isCurve=m=>m===(N|E)||m===(N|W)||m===(S|E)||m===(S|W);
 const X4=N|E|S|W, wt=m=>m===X4?2:m?1:0;
 
 // cr = cruzamentos exigidos: o passeio pode atravessar em linha reta uma casa já percorrida reta no outro sentido
-function makePath(n,rand,cr){
+// ln = número de linhas (cada uma da borda até a borda); devolve a lista de caminhos
+function makePath(n,rand,cr,ln){
+  cr=cr||0; ln=ln||1;
   const lo=Math.floor(n*n*.42), hi=Math.floor(n*n*.64), border=[];
   for(let i=0;i<n*n;i++) if(outsideDirs(i,n).length) border.push(i);
   for(let a=0;a<50000;a++){
-    const s=border[rand()*border.length|0], target=lo+Math.floor(rand()*(hi-lo+1));
-    const seen=new Uint8Array(n*n), msk=new Uint8Array(n*n); seen[s]=1; const path=[s]; let crosses=0;
-    for(;;){
-      const cur=path[path.length-1];
-      if(path.length>=target && outsideDirs(cur,n).length && crosses>=(cr||0)) return path;
-      if(path.length>=hi+(cr||0)) break;
-      const opts=[]; for(const d of DIRS){const j=step(cur,d,n); if(j<0) continue;
-        if(!seen[j]) opts.push([d,j]);
-        else if(cr&&crosses<=cr&&msk[j]===((d&(N|S))?(E|W):(N|S))){const k=step(j,d,n); if(k>=0&&!seen[k]) opts.push([d,j,k],[d,j,k])}}
-      if(!opts.length) break;
-      const o=opts[rand()*opts.length|0], d=o[0], nx=o[o.length-1]; msk[cur]|=d;
-      if(o.length===3){ msk[o[1]]=X4; path.push(o[1]); crosses++ }
-      msk[nx]|=OPP[d]; seen[nx]=1; path.push(nx);
+    const target=lo+Math.floor(rand()*(hi-lo+1)), tgt=Math.ceil(target/ln), max=Math.ceil(hi/ln)+cr;
+    const seen=new Uint8Array(n*n), msk=new Uint8Array(n*n), lines=[]; let crosses=0;
+    for(let l=0;l<ln;l++){
+      const free=border.filter(i=>!seen[i]); if(!free.length) break;
+      const s=free[rand()*free.length|0]; seen[s]=1; const path=[s];
+      for(;;){
+        const cur=path[path.length-1];
+        if(path.length>=tgt && outsideDirs(cur,n).length && (l<ln-1||crosses>=cr)){ lines.push(path); break }
+        if(path.length>=max) break;
+        const opts=[]; for(const d of DIRS){const j=step(cur,d,n); if(j<0) continue;
+          if(!seen[j]) opts.push([d,j]);
+          else if(cr&&crosses<=cr&&msk[j]===((d&(N|S))?(E|W):(N|S))){const k=step(j,d,n); if(k>=0&&!seen[k]) opts.push([d,j,k],[d,j,k])}}
+        if(!opts.length) break;
+        const o=opts[rand()*opts.length|0], d=o[0], nx=o[o.length-1]; msk[cur]|=d;
+        if(o.length===3){ msk[o[1]]=X4; path.push(o[1]); crosses++ }
+        msk[nx]|=OPP[d]; seen[nx]=1; path.push(nx);
+      }
+      if(lines.length<=l) break;
     }
+    if(lines.length===ln) return lines;
   }
   return null;
 }
 
+// cada locomotiva tem que chegar ao seu túnel, e juntas cobrir todo trilho do tabuleiro (total)
 function traceOK(p,m,total){
-  const n=p.n; let cur=p.start,inDir=p.startDir,cnt=0,run=0;
-  for(let g=0;g<=2*n*n;g++){
-    const k=m[cur]; if(k!==X4&&pop(k)!==2||!(k&inDir)) return false; cnt++;
-    if(p.K){ run=p.cell[cur]===POSTO?0:run+1; if(run>p.K) return false }
-    const out=k===X4?OPP[inDir]:k&~inDir;
-    if(cur===p.end&&out===p.endDir) return cnt===total;
-    const nx=step(cur,out,n); if(nx<0) return false;
-    cur=nx; inDir=OPP[out];
+  const n=p.n; let cnt=0;
+  for(const L of p.lines){
+    let cur=L.start,inDir=L.startDir,run=0;
+    for(let g=0;;g++){
+      const k=m[cur]; if(g>2*n*n||k!==X4&&pop(k)!==2||!(k&inDir)) return false; cnt++;
+      if(p.K){ run=p.cell[cur]===POSTO?0:run+1; if(run>p.K) return false }
+      const out=k===X4?OPP[inDir]:k&~inDir;
+      if(cur===L.end&&out===L.endDir) break;
+      const nx=step(cur,out,n); if(nx<0) return false;
+      cur=nx; inDir=OPP[out];
+    }
   }
-  return false;
+  return cnt===total;
 }
 
 function solve(p,fixed,limit,cap){
   const n=p.n,m=new Uint8Array(n*n),colCnt=new Int16Array(n),sols=[];let nodes=0,aborted=false;
-  const open=(i,d)=>(i===p.start&&d===p.startDir)||(i===p.end&&d===p.endDir);
+  const opn=new Uint8Array(n*n); for(const L of p.lines){ opn[L.start]|=L.startDir; opn[L.end]|=L.endDir }
+  const open=(i,d)=>!!(opn[i]&d);
   // peças possíveis por casa e quanto ainda cabe à direita (linha) / abaixo (coluna)
   // (o mesmo para curvas, nas placas de curva)
   const al=[],mx=new Uint8Array(n*n),mc=new Uint8Array(n*n),rRem=new Int16Array(n*n),cRem=new Int16Array(n*n),rRemC=new Int16Array(n*n),cRemC=new Int16Array(n*n),colCv=new Int16Array(n);
@@ -444,17 +463,22 @@ function solve(p,fixed,limit,cap){
   return {sols,aborted};
 }
 
-function puzzleFromPath(n,path,startDir,endDir){
-  const sol=new Uint8Array(n*n), rows=new Array(n).fill(0), cols=new Array(n).fill(0);
-  const start=path[0], end=path[path.length-1];
+// lines: [{path,startDir,endDir}]; P.path junta todas, P.start/P.end/... são os da primeira linha
+function puzzleFromLines(n,lines){
+  const sol=new Uint8Array(n*n), rows=new Array(n).fill(0), cols=new Array(n).fill(0), fixed=new Uint8Array(n*n);
   const dirTo=(a,b)=>DIRS.find(d=>step(a,d,n)===b);
-  path.forEach((i,k)=>{
-    sol[i]|=(k?dirTo(i,path[k-1]):startDir)|(k<path.length-1?dirTo(i,path[k+1]):endDir);
-    rows[(i/n)|0]++; cols[i%n]++;
-  });
-  const fixed=new Uint8Array(n*n); fixed[start]=sol[start]; fixed[end]=sol[end];
-  return {n,path,sol,rows,cols,start,end,startDir,endDir,total:path.length,fixed,hints:2,cell:sol.map(v=>v===X4?CRUZ:0),hr:new Uint8Array(n),hc:new Uint8Array(n),rv:new Array(n).fill(-1),cv:new Array(n).fill(-1),K:0};
+  for(const L of lines){
+    const path=L.path; L.start=path[0]; L.end=path[path.length-1];
+    path.forEach((i,k)=>{
+      sol[i]|=(k?dirTo(i,path[k-1]):L.startDir)|(k<path.length-1?dirTo(i,path[k+1]):L.endDir);
+      rows[(i/n)|0]++; cols[i%n]++;
+    });
+  }
+  for(const L of lines){ fixed[L.start]=sol[L.start]; fixed[L.end]=sol[L.end] }
+  const path=lines.flatMap(L=>L.path), {start,end,startDir,endDir}=lines[0];
+  return {n,lines,path,sol,rows,cols,start,end,startDir,endDir,total:path.length,fixed,hints:2*lines.length,cell:sol.map(v=>v===X4?CRUZ:0),hr:new Uint8Array(n),hc:new Uint8Array(n),rv:new Array(n).fill(-1),cv:new Array(n).fill(-1),K:0};
 }
+function puzzleFromPath(n,path,startDir,endDir){ return puzzleFromLines(n,[{path,startDir,endDir}]) }
 // enfeita o tabuleiro com as mecânicas do nível (cfg) antes de conferir a unicidade
 function decorate(p,rand,cfg){
   const n=p.n,{sol,cell}=p;
@@ -468,18 +492,21 @@ function decorate(p,rand,cfg){
   }
   // placas ocultas: mostram "?" (k<n = linha k, senão coluna k-n)
   // casas do caminho que podem ganhar marcação (fora as pontas)
-  const inner=shuf(p.path.filter(i=>i!==p.start&&i!==p.end&&!cell[i]),rand);
+  const ends=new Set(p.lines.flatMap(L=>[L.start,L.end]));
+  const inner=shuf(p.path.filter(i=>!ends.has(i)&&!cell[i]),rand);
   if(cfg.st) for(const i of inner.splice(0,cfg.st)) cell[i]=EST;
   if(cfg.sh) for(const i of inner.splice(0,cfg.sh)) cell[i]=isCurve(sol[i])?CURVA:PONTE;
   if(cfg.fu){
     // postos ao longo do caminho, um a cada K/2..K casas; o K mostrado é o maior trecho sem posto
-    const path=p.path,L=path.length,ok=k=>k>0&&k<L-1&&!cell[path[k]];
-    for(let last=-1;L-1-last>cfg.fu;){
-      const hi=Math.min(L-2,last+cfg.fu+1),lo=last+1+Math.ceil(cfg.fu/2);
-      let k=lo+(rand()*(hi-lo+1)|0); while(k>last&&!ok(k)) k--; if(k<=last) break;
-      cell[path[k]]=POSTO; last=k;
+    for(const {path} of p.lines){
+      const L=path.length,ok=k=>k>0&&k<L-1&&!cell[path[k]];
+      for(let last=-1;L-1-last>cfg.fu;){
+        const hi=Math.min(L-2,last+cfg.fu+1),lo=last+1+Math.ceil(cfg.fu/2);
+        let k=lo+(rand()*(hi-lo+1)|0); while(k>last&&!ok(k)) k--; if(k<=last) break;
+        cell[path[k]]=POSTO; last=k;
+      }
+      let run=0; for(const i of path){ run=cell[i]===POSTO?0:run+1; p.K=Math.max(p.K,run) }
     }
-    let run=0; for(const i of path){ run=cell[i]===POSTO?0:run+1; p.K=Math.max(p.K,run) }
     // um posto fora do caminho, pra não entregar o traçado
     const off=[...sol.keys()].filter(i=>!sol[i]&&!cell[i]); if(off.length) cell[off[rand()*off.length|0]]=POSTO;
   }
@@ -489,11 +516,16 @@ function decorate(p,rand,cfg){
   if(cfg.cv) for(const k of ks.splice(0,cfg.cv)){ let c=0; for(let j=0;j<n;j++) c+=isCurve(sol[k<n?k*n+j:j*n+k-n])?1:0; (k<n?p.rv:p.cv)[k%n]=c }
 }
 function candidate(n,rand,cfg){
-  cfg=cfg||{}; const path=makePath(n,rand,cfg.cr); if(!path) return null;
-  const pick=a=>a[rand()*a.length|0];
-  const p=puzzleFromPath(n,path,pick(outsideDirs(path[0],n)),pick(outsideDirs(path[path.length-1],n)));
-  const {sol,fixed,start,end}=p;
-  if(((p.startDir|p.endDir)===(W|E)&&((start/n)|0)===((end/n)|0))||((p.startDir|p.endDir)===(N|S)&&start%n===end%n)) return null;
+  cfg=cfg||{}; const paths=makePath(n,rand,cfg.cr,cfg.ln); if(!paths) return null;
+  const pick=a=>a[rand()*a.length|0], used=[], lines=[];
+  // pontas abertas em lados opostos da mesma linha/coluna tirariam o lugar da placa
+  const clash=(i,d)=>used.some(([j,e])=>(d|e)===(W|E)&&((i/n)|0)===((j/n)|0)||(d|e)===(N|S)&&i%n===j%n);
+  for(const path of paths){
+    const dd=[path[0],path[path.length-1]].map(i=>{ const o=outsideDirs(i,n).filter(d=>!clash(i,d)); if(!o.length) return 0; const d=pick(o); used.push([i,d]); return d });
+    if(!dd[0]||!dd[1]) return null;
+    lines.push({path,startDir:dd[0],endDir:dd[1]});
+  }
+  const p=puzzleFromLines(n,lines), {sol,fixed,path}=p, ends=new Set(lines.flatMap(L=>[L.start,L.end]));
   decorate(p,rand,cfg);
   const CAP=150000;
   for(let g=0;g<n*n;g++){
@@ -508,7 +540,7 @@ function candidate(n,rand,cfg){
     if(!pool.length) break;
     const i=pick(pool); fixed[i]=sol[i];
   }
-  const extras=shuf(path.filter(i=>fixed[i]&&i!==start&&i!==end),rand);
+  const extras=shuf(path.filter(i=>fixed[i]&&!ends.has(i)),rand);
   for(const i of extras){
     fixed[i]=0; const res=solve(p,fixed,2,CAP);
     if(res.aborted||res.sols.length!==1) fixed[i]=sol[i];
@@ -519,7 +551,7 @@ function candidate(n,rand,cfg){
 
 function buildPuzzle(n,seed,extra,cfg){
   const rand=mulberry32((seed*7919+n*104729)|0); let best=null;
-  for(let k=0;k<40&&(k<4||!best);k++){ const p=candidate(n,rand,cfg); if(p&&(!best||p.hints<best.hints)) best=p; if(best&&best.hints<=3) break }
+  for(let k=0;k<40&&(k<4||!best);k++){ const p=candidate(n,rand,cfg); if(p&&(!best||p.hints<best.hints)) best=p; if(best&&best.hints<=2*best.lines.length+1) break }
   // níveis fáceis mostram mais peças prontas
   const free=shuf(best.path.filter(i=>!best.fixed[i]),rand);
   for(const i of free.slice(0,Math.round((extra||0)*best.total))) best.fixed[i]=best.sol[i];
@@ -528,20 +560,21 @@ function buildPuzzle(n,seed,extra,cfg){
 //CORE-END
 
 // mecânicas por nível: ob = fração das casas livres com obstáculo
-// hid = placas ocultas, st = estações, sh = pontes/curvas, cv = placas de curva, fu = casas por tanque, cr = cruzamentos
-const LV=[{n:5,x:.3,t:120,ob:.3},{n:6,x:.2,t:210,ob:.25,hid:2,st:2},{n:7,x:.1,t:300,ob:.2,hid:2,st:2,sh:3,cv:3},{n:8,x:0,t:480,ob:.15,hid:3,st:2,sh:3,cv:3,fu:6,cr:1}];
+// hid = placas ocultas, st = estações, sh = pontes/curvas, cv = placas de curva, fu = casas por tanque, cr = cruzamentos, ln = linhas
+const LV=[{n:5,x:.3,t:120,ob:.3},{n:6,x:.2,t:210,ob:.25,hid:2,st:2},{n:7,x:.1,t:300,ob:.2,hid:2,st:2,sh:3,cv:3},{n:8,x:0,t:480,ob:.15,hid:3,st:2,sh:3,cv:3,fu:6,cr:1},
+  {n:8,x:0,t:540,ob:.12,hid:2,st:2,sh:2,cv:2,fu:6,cr:1,ln:2}];
 const TUT=[
  {cells:[8,9],t:'O trem sai da locomotiva verde e precisa chegar ao túnel. Arraste o dedo da peça de entrada até a casa ao lado, como o círculo azul mostra.'},
  {cells:[9,5,1],t:'Cada placa mostra trilhos colocados / necessários. A linha de baixo é 0/0: ali não vai trilho. A segunda coluna está em 1/3, então o trilho sobe. Arraste até o topo.'},
  {cells:[1,2,3],t:'A linha de cima está em 1/3. Arraste para a direita até o canto.'},
  {cells:[3,7],t:'Falta ligar na peça de saída. Arraste do canto para baixo.'}
 ];
-const KEY='ramal-v3', GEN=8, NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
+const KEY='ramal-v3', GEN=9, NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
 const svg=$('board');
 let P,n=5,lvl=0,seed=1,pm,marks,given,solved=false,raf=0;
 let tut=null,note='',flash=[],fx=[],prevPm=null,prevOk=null,winAnim=false;
 let lives=3,elapsed=0,mapPts=0,run=0,mistakes=0,hintsUsed=0,scored=new Set(),lost='',started=false,winInfo=null,best=0,prevLives=3,lvlWins=0;
-const WINS_UP=3, LVNAME=['Fácil','Médio','Difícil','Mestre'];
+const WINS_UP=3, LVNAME=['Fácil','Médio','Difícil','Mestre','Mestre+'], TOP=LV.length-1;
 let AC=null,muted=false,noiseBuf=null,focus=null;
 function audio(){
   if(muted) return null;
@@ -626,12 +659,12 @@ function newGame(level,sd,saved){
   $('mapno').textContent='Mapa nº '+String(seed).padStart(5,'0')+' · '+n+'×'+n;
   after(false);
 }
-const levelUp=()=>!tut&&lvl<3&&lvlWins>=WINS_UP;
+const levelUp=()=>!tut&&lvl<TOP&&lvlWins>=WINS_UP;
 function lvlUI(){
   $('lvlname').textContent=tut?'Tutorial':LVNAME[lvl];
-  let h=''; if(!tut&&lvl<3) for(let k=0;k<WINS_UP;k++) h+=`<i class="${k<lvlWins?'on':''}"></i>`;
+  let h=''; if(!tut&&lvl<TOP) for(let k=0;k<WINS_UP;k++) h+=`<i class="${k<lvlWins?'on':''}"></i>`;
   $('lvlpips').innerHTML=h;
-  $('lvlnext').textContent=tut?'':lvl>=3?'nível máximo':levelUp()?'subindo!':`${WINS_UP-Math.min(lvlWins,WINS_UP)} vitória${WINS_UP-lvlWins===1?'':'s'} pra ${LVNAME[lvl+1]}`;
+  $('lvlnext').textContent=tut?'':lvl>=TOP?'nível máximo':levelUp()?'subindo!':`${WINS_UP-Math.min(lvlWins,WINS_UP)} vitória${WINS_UP-lvlWins===1?'':'s'} pra ${LVNAME[lvl+1]}`;
 }
 function fresh(level,sameSeed){ if(lost){ run=0; level=0; lvlWins=0; sameSeed=false } newGame(level,sameSeed?seed:0) }
 function startTutorial(){
@@ -733,6 +766,7 @@ const OBNAME={[RIO]:'um rio',[MONTE]:'uma montanha',[CASA]:'uma casa'};
 // regras extras que aparecem neste mapa
 function rulesText(){
   const has=k=>P.cell.some(v=>k(v)), r=[];
+  if(P.lines.length>1) r.push('Duas linhas: cada locomotiva vai ao túnel da sua cor, e as placas contam os trilhos das duas.');
   if(has(isObs)) r.push('Rio, montanha e casa bloqueiam: ali nunca vai trilho.');
   if(has(k=>k===EST)) r.push('Casa com bandeira amarela é estação: o trem tem que passar por ela.');
   if(has(k=>k===PONTE)) r.push('Ponte (selo =) leva trilho reto.');
@@ -822,7 +856,7 @@ function trackPaths(mask,cross){
   return null;
 }
 const VB0=-1, VBX=2, TR=.44;
-const opens=(d,k)=>[[P.start,P.startDir],[P.end,P.endDir]].some(([i,dd])=>dd===d&&((d===W||d===E)?((i/n)|0):i%n)===k);
+const opens=(d,k)=>P.lines.flatMap(L=>[[L.start,L.startDir],[L.end,L.endDir]]).some(([i,dd])=>dd===d&&((d===W||d===E)?((i/n)|0):i%n)===k);
 const LOCO='<rect class="wh" x="-.3" y="-.21" width=".52" height=".42" rx=".05"/><rect class="boiler" x="-.1" y="-.14" width=".42" height=".28" rx=".13"/><path class="band" d="M0 -.14V.14M.1 -.14V.14"/><rect class="cabr" x="-.34" y="-.18" width=".26" height=".36" rx=".05"/><rect class="roof" x="-.3" y="-.13" width=".18" height=".26" rx=".03"/><circle class="chim" cx=".2" r=".075"/><circle class="chimin" cx=".2" r=".04"/><circle class="lampc" cx=".05" r=".04"/><circle class="lampc" cx=".3" r=".035"/>';
 const TUNNEL='<rect class="stone" x=".03" y="-.36" width=".5" height=".72" rx=".1"/><path class="hole" d="M.03 -.22H.3A.14 .22 0 0 1 .3 .22H.03Z"/><path class="trl" d="M.03 -.13H.3M.03 .13H.3"/><circle class="sig" cx=".44" cy="-.26" r=".06"/>';
 const OBS={
@@ -835,7 +869,9 @@ const BADGE={[EST]:'<path d="M-.05 .08V-.08L.07 -.04L-.05 0"/>',[PONTE]:'<path c
   [CURVA]:'<path class="ln" d="M-.04 .08V.03A.07 .07 0 0 1 .03 -.04H.08"/>',
   [POSTO]:'<path d="M-.07 .08V-.07H.03V.08ZM.03 -.01H.07V.06"/>'};
 const mid=(i,d)=>[i%n+.5+DX[d]*.5,((i/n)|0)+.5+DY[d]*.5];
-const trainDur=()=>Math.max(1500,P.path.length*140);
+const trainDur=()=>Math.max(1500,...P.lines.map(L=>L.path.length*140));
+// com duas linhas cada par locomotiva/túnel ganha uma cor (classe ln0/ln1)
+const lnCls=l=>P.lines.length>1?' ln'+l:'';
 function trackG(x,y,mask,cls,st,fresh){
   const t=trackPaths(mask,P.cell[y*n+x]===CRUZ); if(!t) return '';
   return `<g transform="translate(${x} ${y})" class="${cls}"${st}><g${fresh?' class="new"':''}><path class="bl" d="${t[0]}"/><path class="sl" d="${t[0]}"/><path class="rl" d="${t[1]}"/><path class="rl" d="${t[2]}"/></g></g>`;
@@ -843,7 +879,7 @@ function trackG(x,y,mask,cls,st,fresh){
 function render(){
   const size=n+VBX; svg.setAttribute('viewBox',`${VB0} ${VB0} ${size} ${size}`);
   svg.classList.toggle('won',solved); svg.classList.toggle('lost',!!lost);
-  const c=counts(),{rc,cc}=c, order=new Map(P.path.map((i,k)=>[i,k])), dur=trainDur();
+  const c=counts(),{rc,cc}=c, order=new Map(P.lines.flatMap(L=>L.path.map((i,k)=>[i,(8*k+5)/(8*L.path.length+2)]))), dur=trainDur();
   let h=`<rect class="bg" width="${n}" height="${n}"/>`;
   for(let i=0;i<n*n;i++){const x=i%n,y=(i/n)|0; if(isObs(P.cell[i])) h+=`<g transform="translate(${x} ${y})">${OBS[P.cell[i]]}</g>`; else if(given[i]) h+=`<rect class="given" x="${x}" y="${y}" width="1" height="1"/>`; else if((x+y)%2) h+=`<rect class="tile" x="${x}" y="${y}" width="1" height="1"/>`;
     if(P.cell[i]===EST) h+=`<rect class="stn" x="${x}" y="${y}" width="1" height="1"/>`;
@@ -859,7 +895,7 @@ function render(){
     if(lost&&P.sol[i]&&pm[i]!==P.sol[i]){ h+=trackG(x,y,P.sol[i],'sol','',true); continue }
     if(pm[i]){
       const cls=[given[i]?'fixed':'mine']; let st='';
-      if(solved){cls.push('done'); if(winAnim) st=` style="--d:${Math.round(dur*(8*(order.get(i)||0)+5)/(8*P.path.length+2))}ms"`}
+      if(solved){cls.push('done'); if(winAnim) st=` style="--d:${Math.round(dur*(order.get(i)||0))}ms"`}
       h+=trackG(x,y,pm[i],cls.join(' '),st,!prevPm||prevPm[i]!==pm[i]);
       if(!ended()){
         for(const d of DIRS) if(pm[i]&d){const j=step(i,d,n); if(j>=0&&!(pm[j]&OPP[d])){const m=mid(i,d);ends+=`<circle class="end" cx="${m[0]}" cy="${m[1]}" r=".11"/>`}}
@@ -888,17 +924,17 @@ function render(){
     h+=clue('r'+k,opens(W,k)?n+.5:-.5,k+.5,P.rows[k],rc[k],P.hr[k],P.rv[k],c.rv[k]);
   }
   if(popped&&!solved) play('ok');
-  { const d=P.endDir,m=mid(P.end,d);
-    h+=`<g transform="translate(${m[0]} ${m[1]}) rotate(${Math.atan2(DY[d],DX[d])*180/Math.PI})">${TUNNEL}</g>`; }
+  P.lines.forEach((L,l)=>{ const d=L.endDir,m=mid(L.end,d);
+    h+=`<g class="tun${lnCls(l)}" transform="translate(${m[0]} ${m[1]}) rotate(${Math.atan2(DY[d],DX[d])*180/Math.PI})">${TUNNEL}</g>`; });
   if(stepCells&&!reduced()){
     const d=stepCells.map((i,k)=>(k?'L':'M')+(i%n+.5)+' '+(((i/n)|0)+.5)).join('');
     const T=(.55*stepCells.length+.9).toFixed(2);
     h+=`<circle class="ghost" r=".24"><animateMotion dur="${T}s" repeatCount="indefinite" path="${d}" keyPoints="0;0;1;1" keyTimes="0;.15;.8;1" calcMode="linear"/><animate attributeName="opacity" dur="${T}s" repeatCount="indefinite" values="0;.45;.45;0" keyTimes="0;.15;.8;1"/></circle>`;
   }
-  if(!solved||winAnim){
-    const d=P.startDir,m=mid(P.start,d);
-    h+=`<g id="train" transform="translate(${m[0]+DX[d]*TR} ${m[1]+DY[d]*TR}) rotate(${Math.atan2(-DY[d],-DX[d])*180/Math.PI})"><g class="${lost?'derail':solved?'':'idle'}">${LOCO}</g></g>`;
-  }
+  if(!solved||winAnim) P.lines.forEach((L,l)=>{
+    const d=L.startDir,m=mid(L.start,d);
+    h+=`<g id="train${l||''}" class="loco${lnCls(l)}" transform="translate(${m[0]+DX[d]*TR} ${m[1]+DY[d]*TR}) rotate(${Math.atan2(-DY[d],-DX[d])*180/Math.PI})"><g class="${lost?'derail':solved?'':'idle'}">${LOCO}</g></g>`;
+  });
   for(const f of fx) if(f.c==='good'){
     const cx=f.i%n+.5, cy=((f.i/n)|0)+.5;
     h+=`<rect class="goodc" x="${f.i%n}" y="${(f.i/n)|0}" width="1" height="1"/><circle class="ring" cx="${cx}" cy="${cy}" r=".42"/>`;
@@ -913,15 +949,17 @@ function render(){
   el.appendChild(document.createTextNode(coachText(c)));
 }
 
-function runTrain(){
-  const pts=[],path=P.path,dirTo=(a,b)=>DIRS.find(d=>step(a,d,n)===b);
-  const s0=mid(P.start,P.startDir); pts.push([s0[0]+DX[P.startDir]*TR,s0[1]+DY[P.startDir]*TR]);
+function runTrain(){ P.lines.forEach((L,l)=>runLine(L,$('train'+(l||'')),l)) }
+function runLine(L,train,l){
+  const pts=[],path=L.path,dirTo=(a,b)=>DIRS.find(d=>step(a,d,n)===b);
+  const s0=mid(L.start,L.startDir); pts.push([s0[0]+DX[L.startDir]*TR,s0[1]+DY[L.startDir]*TR]);
   path.forEach((i,k)=>{
-    const a=mid(i,k?dirTo(i,path[k-1]):P.startDir), b=mid(i,k<path.length-1?dirTo(i,path[k+1]):P.endDir), c=[i%n+.5,((i/n)|0)+.5];
+    const a=mid(i,k?dirTo(i,path[k-1]):L.startDir), b=mid(i,k<path.length-1?dirTo(i,path[k+1]):L.endDir), c=[i%n+.5,((i/n)|0)+.5];
     for(let t=0;t<1;t+=.125){const u=1-t;pts.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]])}
   });
-  const e0=mid(P.end,P.endDir); pts.push(e0,[e0[0]+DX[P.endDir]*.3,e0[1]+DY[P.endDir]*.3]);
-  const train=$('train'), dur=trainDur(), t0=performance.now(); let lastPuff=0;
+  const e0=mid(L.end,L.endDir); pts.push(e0,[e0[0]+DX[L.endDir]*.3,e0[1]+DY[L.endDir]*.3]);
+  // cada trem anda na mesma velocidade; o mais longo dura trainDur()
+  const dur=trainDur()*path.length/Math.max(...P.lines.map(Q=>Q.path.length)), t0=performance.now(); let lastPuff=0;
   (function tick(now){
     const f=Math.max(0,Math.min(1,(now-t0)/dur)),x=f*(pts.length-1),k=Math.min(pts.length-2,Math.floor(x)),u=x-k;
     const a=pts[k],b=pts[k+1],rad=Math.atan2(b[1]-a[1],b[0]-a[0]),px=a[0]+(b[0]-a[0])*u,py=a[1]+(b[1]-a[1])*u;
@@ -933,7 +971,7 @@ function runTrain(){
       p.setAttribute('cx',px+Math.cos(rad)*.2); p.setAttribute('cy',py+Math.sin(rad)*.2);
       p.addEventListener('animationend',()=>p.remove()); svg.insertBefore(p,train);
     }
-    if(f<1) raf=requestAnimationFrame(tick);
+    if(f<1){ const id=requestAnimationFrame(tick); if(!l) raf=id }
   })(t0);
 }
 
