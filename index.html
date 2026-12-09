@@ -235,7 +235,10 @@ button:disabled{opacity:.4;cursor:default}
 #board .stn{fill:var(--lamp);opacity:.18}
 #board .bdg circle{fill:var(--lamp);stroke:var(--board);stroke-width:.025}
 #board .bdg path{fill:var(--on-solid);stroke:var(--on-solid);stroke-width:.025;stroke-linejoin:round;stroke-linecap:round}
+#board .bdg.k5 circle,#board .bdg.k6 circle{fill:var(--ink)}
+#board .bdg .ln{fill:none;stroke:var(--bg);stroke-width:.035}
 #board .bdg.on circle{fill:var(--go)}
+#board .bdg.on .ln{stroke:var(--on-solid)}
 #board .spark,#board .ring,#board .pop,#board .new,#board .end,#board .idle,#board .derail,#board .puff{transform-box:fill-box;transform-origin:center}
 #board .derail{transform:rotate(24deg)}
 
@@ -354,9 +357,10 @@ function outsideDirs(i,n){const r=(i/n)|0,c=i%n,d=[];if(r===0)d.push(N);if(r===n
 function step(i,d,n){const r=((i/n)|0)+DY[d],c=i%n+DX[d];return(r<0||c<0||r>=n||c>=n)?-1:r*n+c}
 function shuf(a,rand){for(let k=a.length-1;k>0;k--){const j=rand()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a}
 // tipos de casa (P.cell): 1 rio, 2 montanha, 3 casa = obstáculos, nunca levam trilho
-// 4 estação: o trem tem que passar por ela
-const RIO=1,MONTE=2,CASA=3,EST=4, isObs=k=>k>=RIO&&k<=CASA;
-const MASKS=[0,N|S,E|W,N|E,N|W,S|E,S|W], TRACK=MASKS.slice(1);
+// 4 estação: o trem tem que passar por ela; 5 ponte: trilho reto; 6 curva: trilho em curva
+const RIO=1,MONTE=2,CASA=3,EST=4,PONTE=5,CURVA=6, isObs=k=>k>=RIO&&k<=CASA;
+const MASKS=[0,N|S,E|W,N|E,N|W,S|E,S|W], TRACK=MASKS.slice(1), RETO=[N|S,E|W], CURVO=[N|E,N|W,S|E,S|W];
+const isCurve=m=>m===(N|E)||m===(N|W)||m===(S|E)||m===(S|W);
 
 function makePath(n,rand){
   const lo=Math.floor(n*n*.42), hi=Math.floor(n*n*.64), border=[];
@@ -393,7 +397,7 @@ function solve(p,fixed,limit,cap){
   const open=(i,d)=>(i===p.start&&d===p.startDir)||(i===p.end&&d===p.endDir);
   // peças possíveis por casa e quanto ainda cabe à direita (linha) / abaixo (coluna)
   const al=[],mx=new Uint8Array(n*n),rRem=new Int16Array(n*n),cRem=new Int16Array(n*n);
-  for(let i=0;i<n*n;i++){ al[i]=fixed[i]?[fixed[i]]:isObs(p.cell[i])?[0]:p.cell[i]===EST?TRACK:MASKS; mx[i]=al[i].some(v=>v)?1:0 }
+  for(let i=0;i<n*n;i++){ al[i]=fixed[i]?[fixed[i]]:isObs(p.cell[i])?[0]:({[EST]:TRACK,[PONTE]:RETO,[CURVA]:CURVO})[p.cell[i]]||MASKS; mx[i]=al[i].some(v=>v)?1:0 }
   for(let r=0;r<n;r++) for(let c=n-2;c>=0;c--) rRem[r*n+c]=rRem[r*n+c+1]+mx[r*n+c+1];
   for(let c=0;c<n;c++) for(let r=n-2;r>=0;r--) cRem[r*n+c]=cRem[(r+1)*n+c]+mx[(r+1)*n+c];
   (function rec(i,rowCnt){
@@ -445,6 +449,7 @@ function decorate(p,rand,cfg){
   // casas do caminho que podem ganhar marcação (fora as pontas)
   const inner=shuf(p.path.filter(i=>i!==p.start&&i!==p.end&&!cell[i]),rand);
   if(cfg.st) for(const i of inner.splice(0,cfg.st)) cell[i]=EST;
+  if(cfg.sh) for(const i of inner.splice(0,cfg.sh)) cell[i]=isCurve(sol[i])?CURVA:PONTE;
   if(cfg.hid) for(const k of shuf([...Array(2*n).keys()],rand).slice(0,cfg.hid)) (k<n?p.hr:p.hc)[k%n]=1;
 }
 function candidate(n,rand,cfg){
@@ -487,15 +492,15 @@ function buildPuzzle(n,seed,extra,cfg){
 //CORE-END
 
 // mecânicas por nível: ob = fração das casas livres com obstáculo
-// hid = placas ocultas, st = estações
-const LV=[{n:5,x:.3,t:120,ob:.3},{n:6,x:.2,t:210,ob:.25,hid:2,st:2},{n:7,x:.1,t:300,ob:.2,hid:2,st:2},{n:8,x:0,t:480,ob:.15,hid:3,st:2}];
+// hid = placas ocultas, st = estações, sh = pontes/curvas
+const LV=[{n:5,x:.3,t:120,ob:.3},{n:6,x:.2,t:210,ob:.25,hid:2,st:2},{n:7,x:.1,t:300,ob:.2,hid:2,st:2,sh:3},{n:8,x:0,t:480,ob:.15,hid:3,st:2,sh:3}];
 const TUT=[
  {cells:[8,9],t:'O trem sai da locomotiva verde e precisa chegar ao túnel. Arraste o dedo da peça de entrada até a casa ao lado, como o círculo azul mostra.'},
  {cells:[9,5,1],t:'Cada placa mostra trilhos colocados / necessários. A linha de baixo é 0/0: ali não vai trilho. A segunda coluna está em 1/3, então o trilho sobe. Arraste até o topo.'},
  {cells:[1,2,3],t:'A linha de cima está em 1/3. Arraste para a direita até o canto.'},
  {cells:[3,7],t:'Falta ligar na peça de saída. Arraste do canto para baixo.'}
 ];
-const KEY='ramal-v3', GEN=4, NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
+const KEY='ramal-v3', GEN=5, NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
 const svg=$('board');
 let P,n=5,lvl=0,seed=1,pm,marks,given,solved=false,raf=0;
 let tut=null,note='',flash=[],fx=[],prevPm=null,prevOk=null,winAnim=false;
@@ -691,6 +696,8 @@ function rulesText(){
   const has=k=>P.cell.some(v=>k(v)), r=[];
   if(has(isObs)) r.push('Rio, montanha e casa bloqueiam: ali nunca vai trilho.');
   if(has(k=>k===EST)) r.push('Casa com bandeira amarela é estação: o trem tem que passar por ela.');
+  if(has(k=>k===PONTE)) r.push('Ponte (selo =) leva trilho reto.');
+  if(has(k=>k===CURVA)) r.push('Selo de curva leva trilho em curva.');
   if(P.hr.some(v=>v)||P.hc.some(v=>v)) r.push('Placa com ? esconde quantos trilhos a linha ou coluna tem.');
   return r.join(' ');
 }
@@ -779,7 +786,8 @@ const OBS={
   [CASA]:'<rect class="ob-h" x=".26" y=".5" width=".48" height=".34"/><path class="ob-r" d="M.16 .54L.5 .22L.84 .54Z"/><rect class="ob-d" x=".44" y=".64" width=".12" height=".2"/>'
 };
 // selos no canto da casa (por cima do trilho); ficam verdes quando a casa tem trilho
-const BADGE={[EST]:'<path d="M-.05 .08V-.08L.07 -.04L-.05 0"/>'};
+const BADGE={[EST]:'<path d="M-.05 .08V-.08L.07 -.04L-.05 0"/>',[PONTE]:'<path class="ln" d="M-.075 -.035H.075M-.075 .035H.075"/>',
+  [CURVA]:'<path class="ln" d="M-.04 .08V.03A.07 .07 0 0 1 .03 -.04H.08"/>'};
 const mid=(i,d)=>[i%n+.5+DX[d]*.5,((i/n)|0)+.5+DY[d]*.5];
 const trainDur=()=>Math.max(1500,P.path.length*140);
 function trackG(x,y,mask,cls,st,fresh){
@@ -816,7 +824,7 @@ function render(){
       else if(marks[i]||auto) h+=`<path class="${marks[i]?'x':'ax'}" d="M${x+.36} ${y+.36}l.28 .28M${x+.64} ${y+.36}l-.28 .28"/>`;
     }
   }
-  for(let i=0;i<n*n;i++) if(BADGE[P.cell[i]]) h+=`<g class="bdg${pm[i]?' on':''}" transform="translate(${i%n+.18} ${((i/n)|0)+.18})"><circle r=".14"/>${BADGE[P.cell[i]]}</g>`;
+  for(let i=0;i<n*n;i++) if(BADGE[P.cell[i]]) h+=`<g class="bdg k${P.cell[i]}${pm[i]?' on':''}" transform="translate(${i%n+.2} ${((i/n)|0)+.2}) scale(1.2)"><circle r=".14"/>${BADGE[P.cell[i]]}</g>`;
   for(const i of flash) h+=`<rect class="bad" x="${i%n}" y="${(i/n)|0}" width="1" height="1"/>`;
   flash=[];
   h+=`<rect class="frame" width="${n}" height="${n}"/>`+ends;
