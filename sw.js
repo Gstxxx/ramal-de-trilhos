@@ -1,4 +1,4 @@
-const CACHE = 'ramal-trilhos-v1';
+const CACHE = 'ramal-trilhos-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,17 @@ const ASSETS = [
   './icons/icon-512.png',
   './icons/icon-maskable-192.png',
   './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './sfx/lay1.mp3',
+  './sfx/lay2.mp3',
+  './sfx/mark.mp3',
+  './sfx/tick.mp3',
+  './sfx/bad.mp3',
+  './sfx/life.mp3',
+  './sfx/derail.mp3',
+  './sfx/whistle.mp3',
+  './sfx/toot.mp3',
+  './sfx/chug.mp3'
 ];
 
 self.addEventListener('install', (event) => {
