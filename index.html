@@ -64,7 +64,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15p
 #lvlpips i{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink)}
 #lvlpips i.on{background:var(--go);border-color:var(--go)}
 .lvlbar small{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar{grid-template-columns:1fr 1fr auto!important}
+.bar{grid-template-columns:1fr 1fr 1fr auto!important}
 .menu{position:relative}
 #menubtn{padding:8px 12px;display:grid;place-items:center;height:100%}
 #menubtn svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
@@ -198,6 +198,7 @@ button:disabled{opacity:.4;cursor:default}
 #board .tk{stroke:var(--draw);stroke-width:.06;stroke-linecap:round;fill:none;opacity:.7}
 #board .ax{stroke:var(--line);stroke-width:.05;stroke-linecap:round}
 #board .bad{fill:var(--signal);opacity:0}
+#board .chk{fill:var(--signal);opacity:.3;pointer-events:none}
 #board .goodc{fill:var(--go);opacity:0}
 #board .spark{fill:var(--lamp);opacity:0}
 #board .ring{fill:none;stroke:var(--go);stroke-width:.07;opacity:0}
@@ -232,6 +233,7 @@ button:disabled{opacity:.4;cursor:default}
   #board .new{animation:lay .24s cubic-bezier(.3,1.5,.5,1) backwards}
   #board .pop{animation:pop .38s cubic-bezier(.3,1.6,.5,1)}
   #board .bad{animation:flash .5s ease-out}
+  #board .chk{animation:chk 2s ease-in forwards}
   #board .goodc{animation:flash .45s ease-out}
   #board .spark{animation:spark .55s ease-out}
   #board .ring{animation:ring .5s ease-out}
@@ -267,6 +269,7 @@ button:disabled{opacity:.4;cursor:default}
 @keyframes hshake{30%{transform:translateX(-3px)}70%{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){.heart.gone .hl,.heart.gone .hr{opacity:0}}
 @keyframes flash{from{opacity:.6}to{opacity:0}}
+@keyframes chk{0%,12%,30%{opacity:.38}6%,20%{opacity:.12}75%{opacity:.3}100%{opacity:0}}
 @keyframes blink{50%{transform:scale(1.6);opacity:.5}}
 @keyframes chug{50%{transform:scale(1.06,.94)}}
 @keyframes derail{0%{transform:rotate(0)}40%{transform:rotate(-14deg)}100%{transform:rotate(24deg)}}
@@ -307,6 +310,7 @@ button:disabled{opacity:.4;cursor:default}
     </div>
     <div class="bar">
       <button type="button" id="hint">Dica</button>
+      <button type="button" id="check" aria-label="Checar: destaca linhas e colunas que já não fecham" title="Destaca em vermelho linhas e colunas que já não fecham com suas marcações">Checar</button>
       <button type="button" id="undo" aria-label="Desfazer marcação (Ctrl+Z)" title="Desfaz ✕ e trilhos anotados (Ctrl+Z). Trilhos assentados ficam." disabled>↶ Desfazer</button>
       <div class="menu">
         <button type="button" id="menubtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -529,7 +533,7 @@ function bumpBest(){ if(run+mapPts>best){best=run+mapPts; try{localStorage.setIt
 
 function reset(){
   given=Uint8Array.from(P.fixed); pm=Uint8Array.from(P.fixed); marks=new Uint8Array(n*n);
-  solved=false; note=''; flash=[]; fx=[]; prevPm=null; prevOk=null; cancelAnimationFrame(raf); undoStack=[];
+  solved=false; note=''; flash=[]; fx=[]; prevPm=null; prevOk=null; cancelAnimationFrame(raf); undoStack=[]; checkHl=null;
   lives=prevLives=3; elapsed=0; mapPts=0; mistakes=0; hintsUsed=0; scored=new Set(); lost=''; started=false; winInfo=null;
 }
 function newGame(level,sd,saved){
@@ -630,6 +634,28 @@ function undo(){
   const m=undoStack.pop(); for(let i=0;i<n*n;i++) marks[i]=pm[i]?0:m[i];
   lastTap={i:-1,t:0}; note=''; play('mark'); after(false);
 }
+// Checar: aponta linhas/colunas cujas marcações já não fecham com a placa, só com o que está na tela (sem olhar P.sol).
+let checkHl=null;
+function check(){
+  if(ended()) return;
+  const {rc,cc}=counts(), rows=[], cols=[], cells=[];
+  const broken=(idx,have,want)=>{ let noted=0,open=0; for(const i of idx) if(!pm[i]){ if(marks[i]===2) noted++; if(marks[i]!==1) open++ } return have+noted>want||have+open<want };
+  for(let k=0;k<n;k++){
+    const R=[],C=[]; for(let j=0;j<n;j++){ R.push(k*n+j); C.push(j*n+k) }
+    if(broken(R,rc[k],P.rows[k])) rows.push(k);
+    if(broken(C,cc[k],P.cols[k])) cols.push(k);
+  }
+  // ✕ numa casa para onde um trilho assentado aponta: o caminho tem de passar por ela
+  for(let i=0;i<n*n;i++) for(const d of DIRS) if(pm[i]&d){ const j=step(i,d,n); if(j>=0&&!pm[j]&&marks[j]===1&&!cells.includes(j)) cells.push(j) }
+  const list=[...rows.map(k=>'linha '+(k+1)),...cols.map(k=>'coluna '+(k+1))];
+  if(!list.length&&!cells.length){ checkHl=null; note='Checagem: nenhuma contradição nas suas marcações por enquanto.'; play('ok'); after(false); return }
+  note='Checagem: '+(list.length?(list.length>1?list.slice(0,-1).join(', ')+' e '+list[list.length-1]+' não fecham':list[0]+' não fecha')+' com a placa.':'')
+    +(cells.length?(list.length?' ':'')+(cells.length>1?'Há ✕ onde':'Há um ✕ onde')+' um trilho assentado precisa passar.':'');
+  const cur=checkHl={rows,cols,cells,t0:performance.now()}; play('click');
+  try{ navigator.vibrate&&navigator.vibrate(40) }catch(e){}
+  after(false);
+  setTimeout(()=>{ if(checkHl!==cur) return; checkHl=null; if(!ended()) render() },2000);
+}
 // marks: 0 vazio, 1 ✕, 2 trilho anotado. Um toque alterna ✕; dois toques seguidos anotam trilho.
 let lastTap={i:-1,t:0};
 function tap(i){
@@ -718,6 +744,7 @@ function after(animate){
   $('hint').textContent=tut?'Dica':`Dica −${25*mult()}`;
   $('hint').disabled=ended();
   $('undo').disabled=ended()||!undoStack.length;
+  $('check').disabled=ended();
   if(winAnim){ play('win',trainDur()/1000); runTrain() } else if(justWon) play('fanfare');
 }
 
@@ -777,6 +804,10 @@ function render(){
     }
   }
   for(const i of flash) h+=`<rect class="bad" x="${i%n}" y="${(i/n)|0}" width="1" height="1"/>`;
+  if(checkHl&&!ended()){ const st=` style="animation-delay:-${Math.round(performance.now()-checkHl.t0)}ms"`;
+    for(const k of checkHl.rows) h+=`<rect class="chk" x="-1" y="${k}" width="${n+2}" height="1"${st}/>`;
+    for(const k of checkHl.cols) h+=`<rect class="chk" x="${k}" y="-1" width="1" height="${n+2}"${st}/>`;
+    for(const i of checkHl.cells) h+=`<rect class="chk" x="${i%n}" y="${(i/n)|0}" width="1" height="1"${st}/>`; }
   flash=[];
   h+=`<rect class="frame" width="${n}" height="${n}"/>`+ends;
   const ok={}; let popped=false;
@@ -898,6 +929,7 @@ $('hint').onclick=()=>{
 };
 $('new').onclick=()=>{play('click');fresh(lvl)};
 $('undo').onclick=undo;
+$('check').onclick=check;
 $('snd').onclick=()=>{ muted=!muted; try{localStorage.setItem(KEY+'-mute',muted?'1':'')}catch(e){} sndLabel(); if(muted){try{silentEl&&silentEl.pause()}catch(e){}} else {unlocked=false; unlock()} play('fanfare') };
 function sndLabel(){ $('snd').textContent=muted?'Sem som':'Som ✓'; $('snd').setAttribute('aria-pressed',String(!muted)) }
 $('autox').onclick=()=>{ autoX=!autoX; try{localStorage.setItem(KEY+'-autox',autoX?'1':'')}catch(e){} autoxLabel(); play('click'); if(autoX&&P){ applyAutoX(); after(false) } };
