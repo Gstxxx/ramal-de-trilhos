@@ -288,6 +288,22 @@ button:disabled{opacity:.4;cursor:default}
 .lifebar .heart.gold{fill:var(--lamp);stroke:var(--lamp)}
 #ranklist .tm{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 .menupop{max-height:min(70dvh,520px);overflow-y:auto}
+.sheetbody{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto}
+.sheet h3{margin:4px 0 0;font-family:var(--display);font-weight:800;font-size:18px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sheet .muted{margin:0;color:var(--muted);font-size:13px;text-align:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.tiles div{background:var(--tile);border-radius:8px;padding:8px 10px}
+.tiles b{display:block;font-family:var(--display);font-weight:800;font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums}
+.tiles span{font-size:12px;color:var(--muted)}
+.stt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.stt th,.stt td{padding:5px 4px;text-align:right;border-bottom:1px solid var(--line)}
+.stt th:first-child,.stt td:first-child{text-align:left}
+.stt th{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:14px}
+.recent li{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:6px;background:var(--tile)}
+.recent .ok{color:var(--go);font-weight:600}
+.recent .ko{color:var(--signal);font-weight:600}
+.recent small{color:var(--muted);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -325,6 +341,7 @@ button:disabled{opacity:.4;cursor:default}
         <div class="menupop" id="menupop" hidden>
           <button type="button" id="rank">🏆 Ranking</button>
           <button type="button" id="daily">📅 Mapa do dia</button>
+          <button type="button" id="stats">📊 Estatísticas</button>
           <button type="button" id="how">Como jogar</button>
           <button type="button" id="snd" aria-pressed="true">Som ✓</button>
           <button type="button" id="new" class="primary">Novo mapa</button>
@@ -346,6 +363,13 @@ button:disabled{opacity:.4;cursor:default}
     <form id="rankform"><input id="rankname" maxlength="16" placeholder="Seu nome" autocomplete="nickname"><button type="submit" class="primary" id="ranksend">Enviar recorde</button></form>
     <button type="button" class="primary" id="rankplay" hidden>Jogar o mapa de hoje</button>
     <button type="button" id="rankclose">Fechar</button>
+  </div>
+</div>
+<div class="modal" id="sheetmodal" hidden role="dialog" aria-modal="true" aria-labelledby="sheettitle">
+  <div class="sheet">
+    <h2 id="sheettitle"></h2>
+    <div class="sheetbody" id="sheetbody"></div>
+    <button type="button" id="sheetclose">Fechar</button>
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -956,7 +980,7 @@ const menuSet=open=>{ $('menupop').hidden=!open; $('menubtn').setAttribute('aria
 $('menubtn').onclick=e=>{ e.stopPropagation(); menuSet($('menupop').hidden) };
 $('menupop').addEventListener('click',e=>{ if(e.target.closest('#how,#new')) menuSet(false) });
 document.addEventListener('click',e=>{ if(!e.target.closest('.menu')) menuSet(false) });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ menuSet(false); $('rankmodal').hidden=true } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ menuSet(false); $('rankmodal').hidden=true; $('sheetmodal').hidden=true } });
 $('next').onclick=()=>{play('click'); if(tut) return endTutorial(); const up=levelUp(); if(up) lvlWins=0; fresh(up?lvl+1:lvl)};
 $('again').onclick=()=>{play('click'); if(mode==='challenge'){ run=0; return newGame(ch.lvl,ch.seed) } fresh(lvl,true)};
 $('how').onclick=()=>{play('click'); if(tut) return endTutorial(); if(mode!=='run') exitMode(); startTutorial()};
@@ -1057,8 +1081,59 @@ function useExtra(){
   extra--; lives=1; note='Uma vida extra te salvou! Você continua com um coração.';
   return true;
 }
+// Estatísticas locais: últimas partidas, números por nível e a sequência de dias no mapa do dia.
+const SK=KEY+'-stats';
+const statsNew=()=>({v:1,games:[],lv:LV.map(()=>({p:0,w:0,ts:0,bs:0})),noErr:0,maxLvl:0,extras:0,chBeat:0,daily:{n:0,last:'',cur:0,max:0}});
+function statsLoad(){
+  const d=statsNew(); let s=null; try{ s=JSON.parse(localStorage.getItem(SK)||'null') }catch(e){}
+  if(!s||s.v!==1) return d;
+  return {...d,...s,daily:{...d.daily,...s.daily},lv:d.lv.map((L,k)=>({...L,...(s.lv&&s.lv[k])})),games:Array.isArray(s.games)?s.games:[]};
+}
+function recordGame(won){
+  const s=statsLoad(), secs=Math.max(1,Math.round(elapsed/1000)), L=s.lv[lvl], errs=mistakes+hintsUsed;
+  L.p++;
+  if(won){ L.w++; L.ts+=secs; if(!L.bs||secs<L.bs) L.bs=secs; if(!errs) s.noErr++; if(winInfo&&winInfo.xl) s.extras++ }
+  if(mode==='run') s.maxLvl=Math.max(s.maxLvl,levelUp()?lvl+1:lvl);
+  if(mode==='challenge'&&won&&ch.t&&secs<ch.t) s.chBeat++;
+  if(mode==='daily'){ const d=s.daily; if(d.last!==ch.day){ d.n++; d.cur=d.last===dayShift(ch.day,-1)?d.cur+1:1; d.last=ch.day; d.max=Math.max(d.max,d.cur) } }
+  s.games.unshift({at:Date.now(),l:lvl,m:mode[0],w:won?1:0,s:secs,p:won?(winInfo?winInfo.gain:0):Math.max(0,mapPts),e:errs});
+  s.games.length=Math.min(s.games.length,100);
+  try{ localStorage.setItem(SK,JSON.stringify(s)) }catch(e){}
+  return s;
+}
+const dailyStreak=s=>s.daily.last===today()||s.daily.last===dayShift(today(),-1)?s.daily.cur:0;
+const statWins=s=>s.lv.reduce((a,L)=>a+L.w,0);
+const pct=(a,b)=>b?Math.round(a*100/b)+'%':'–';
+function sheet(title){ menuSet(false); $('sheettitle').textContent=title; const b=$('sheetbody'); b.textContent=''; b.scrollTop=0; $('sheetmodal').hidden=false; return b }
+function tiles(list){ const d=el('div','tiles'); for(const [k,v] of list){ const t=el('div'); t.append(el('b','',String(v)),el('span','',k)); d.appendChild(t) } return d }
+function openStats(){
+  play('click');
+  const s=statsLoad(), b=sheet('📊 Estatísticas'), played=s.lv.reduce((a,L)=>a+L.p,0), wins=statWins(s);
+  b.appendChild(tiles([['Partidas',played],['Vitórias',wins],['Taxa de vitória',pct(wins,played)],['Mapas sem erro',s.noErr],
+    ['Dias seguidos no mapa do dia',dailyStreak(s)],['Maior sequência diária',s.daily.max]]));
+  const t=el('table','stt'), hr=el('tr');
+  for(const h of ['Nível','Jogos','Vitórias','Taxa','Tempo médio','Melhor']) hr.appendChild(el('th','',h));
+  t.appendChild(hr);
+  s.lv.forEach((L,k)=>{ const tr=el('tr');
+    for(const v of [LVNAME[k],L.p,L.w,pct(L.w,L.p),L.w?fmt(Math.round(L.ts/L.w)):'–',L.bs?fmt(L.bs):'–']) tr.appendChild(el('td','',String(v)));
+    t.appendChild(tr) });
+  b.append(el('h3','','Por nível'),t,el('h3','','Últimas partidas'));
+  if(!s.games.length){ b.appendChild(el('p','muted','Jogue um mapa pra começar o histórico.')); return }
+  const ul=el('ul','recent'), MODE={d:' · mapa do dia',c:' · desafio'};
+  for(const g of s.games.slice(0,15)){
+    const li=el('li'), left=el('span');
+    left.append(el('span',g.w?'ok':'ko',g.w?'✓ ':'✕ '),document.createTextNode(`${LVNAME[g.l]||'?'} · ${fmt(g.s)} · ${g.p} pts`));
+    li.append(left,el('small','',new Date(g.at).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+(MODE[g.m]||'')));
+    ul.appendChild(li);
+  }
+  b.appendChild(ul);
+}
+$('stats').onclick=openStats;
+$('sheetclose').onclick=()=>{ $('sheetmodal').hidden=true };
+$('sheetmodal').addEventListener('click',e=>{ if(e.target.id==='sheetmodal') $('sheetmodal').hidden=true });
 function onEnd(won){
   if(tut) return;
+  recordGame(won);
   if(mode==='daily'){
     try{ localStorage.setItem(DK,JSON.stringify({day:ch.day,done:true,won,score:Math.max(0,run+mapPts),secs:Math.max(1,Math.round(elapsed/1000)),sent:false})) }catch(e){}
     if(rkName()) setTimeout(dailySend,0);
