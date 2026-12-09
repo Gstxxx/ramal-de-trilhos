@@ -276,6 +276,11 @@ button:disabled{opacity:.4;cursor:default}
 @keyframes slide{from{transform:translateY(8px);opacity:0}}
 @keyframes tick{50%{opacity:.45}}
 </style>
+<style id="meta-css">
+/* meta: desafio, mapa do dia, estatísticas, conquistas, perfil */
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;max-width:min(92vw,420px);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.end .vs{margin:10px 0 0;font-size:15px;font-weight:600}
+</style>
 </head>
 <body>
 <main class="app">
@@ -302,7 +307,7 @@ button:disabled{opacity:.4;cursor:default}
       <div class="coach" id="coachbox"><p id="coach" aria-live="polite"></p></div>
       <div class="end" id="end" role="status" hidden>
         <div><strong id="endtitle"></strong><p id="enddetail"></p></div>
-        <div class="endbtns"><button type="button" id="again">Tentar de novo</button><button type="button" id="next">Próximo mapa</button><button type="button" id="endrank" hidden>Ver ranking</button></div>
+        <div class="endbtns"><button type="button" id="again">Tentar de novo</button><button type="button" id="next">Próximo mapa</button><button type="button" id="endrank" hidden>Ver ranking</button><button type="button" id="dare" hidden>⚔ Desafiar</button></div>
       </div>
     </div>
     <div class="bar">
@@ -332,6 +337,7 @@ button:disabled{opacity:.4;cursor:default}
     <button type="button" id="rankclose">Fechar</button>
   </div>
 </div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
 //CORE-START
@@ -461,6 +467,7 @@ let P,n=5,lvl=0,seed=1,pm,marks,given,solved=false,raf=0;
 let tut=null,note='',flash=[],fx=[],prevPm=null,prevOk=null,winAnim=false;
 let lives=3,elapsed=0,mapPts=0,run=0,mistakes=0,hintsUsed=0,scored=new Set(),lost='',started=false,winInfo=null,best=0,prevLives=3,lvlWins=0;
 const WINS_UP=3, LVNAME=['Fácil','Médio','Difícil','Mestre'];
+let mode='run',ch=null; // modo: run (partida normal), challenge (link de desafio), daily (mapa do dia)
 let AC=null,muted=false,noiseBuf=null,focus=null;
 function audio(){
   if(muted) return null;
@@ -522,8 +529,8 @@ const mult=()=>lvl+1;
 
 const state=()=>tut?{}:({lvl,seed,pm:Array.from(pm),marks:Array.from(marks),given:Array.from(given),
   lives,elapsed,mapPts,run,mistakes,hintsUsed,scored:[...scored],lost,started,winInfo,lvlWins});
-function save(){ if(tut) return; try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){} }
-function bumpBest(){ if(run+mapPts>best){best=run+mapPts; try{localStorage.setItem(KEY+'-best',String(best))}catch(e){}} }
+function save(){ if(tut) return; try{ if(mode==='run') localStorage.setItem(KEY,JSON.stringify(state())); else localStorage.setItem(MK+mode,JSON.stringify({...state(),ch})) }catch(e){} }
+function bumpBest(){ if(mode!=='run') return; if(run+mapPts>best){best=run+mapPts; try{localStorage.setItem(KEY+'-best',String(best))}catch(e){}} }
 
 function reset(){
   given=Uint8Array.from(P.fixed); pm=Uint8Array.from(P.fixed); marks=new Uint8Array(n*n);
@@ -540,17 +547,17 @@ function newGame(level,sd,saved){
     mistakes=saved.mistakes||0; hintsUsed=saved.hintsUsed||0; scored=new Set(saved.scored||[]); lost=saved.lost||''; started=!!saved.started; winInfo=saved.winInfo||null; lvlWins=saved.lvlWins||0;
   }
   lvlUI();
-  $('mapno').textContent='Mapa nº '+String(seed).padStart(5,'0')+' · '+n+'×'+n;
+  $('mapno').textContent=mapLabel();
   after(false);
 }
 const levelUp=()=>!tut&&lvl<3&&lvlWins>=WINS_UP;
 function lvlUI(){
   $('lvlname').textContent=tut?'Tutorial':LVNAME[lvl];
-  let h=''; if(!tut&&lvl<3) for(let k=0;k<WINS_UP;k++) h+=`<i class="${k<lvlWins?'on':''}"></i>`;
+  let h=''; if(!tut&&lvl<3&&mode==='run') for(let k=0;k<WINS_UP;k++) h+=`<i class="${k<lvlWins?'on':''}"></i>`;
   $('lvlpips').innerHTML=h;
-  $('lvlnext').textContent=tut?'':lvl>=3?'nível máximo':levelUp()?'subindo!':`${WINS_UP-Math.min(lvlWins,WINS_UP)} vitória${WINS_UP-lvlWins===1?'':'s'} pra ${LVNAME[lvl+1]}`;
+  $('lvlnext').textContent=tut?'':mode!=='run'?modeNext():lvl>=3?'nível máximo':levelUp()?'subindo!':`${WINS_UP-Math.min(lvlWins,WINS_UP)} vitória${WINS_UP-lvlWins===1?'':'s'} pra ${LVNAME[lvl+1]}`;
 }
-function fresh(level,sameSeed){ if(lost){ run=0; level=0; lvlWins=0; sameSeed=false } newGame(level,sameSeed?seed:0) }
+function fresh(level,sameSeed){ if(mode!=='run') return exitMode(); if(lost){ run=0; level=0; lvlWins=0; sameSeed=false } newGame(level,sameSeed?seed:0) }
 function startTutorial(){
   if(lost) run=0;
   tut={step:0}; n=4; P=puzzleFromPath(4,[8,9,5,1,2,3,7],W,E); reset();
@@ -595,11 +602,11 @@ function showGain(g){
   }, reduce?700:1500);
   setTimeout(()=>ov.remove(), reduce?900:1800);
 }
-function lose(reason){ lost=reason; lvlWins=0; setTimeout(()=>autoSubmit(),0); bumpBest(); play('lose') }
+function lose(reason){ lost=reason; if(mode==='run'){ lvlWins=0; setTimeout(()=>autoSubmit(),0) } bumpBest(); play('lose'); onEnd(false) }
 function award(){
   const m=mult(), left=Math.max(0,Math.ceil(LV[lvl].t-elapsed/1000)), errs=mistakes+hintsUsed;
   const tb=left*20*m, lb=lives*500*m, pb=errs===0?1000*m:0, gain=mapPts+tb+lb+pb;
-  run+=gain; mapPts=0; lvlWins++; winInfo={gain,tb,lb,pb,stars:errs===0?3:errs===1?2:1}; bumpBest(); showGain(gain);
+  run+=gain; mapPts=0; if(mode==='run') lvlWins++; winInfo={gain,tb,lb,pb,stars:errs===0?3:errs===1?2:1}; bumpBest(); showGain(gain); onEnd(true);
 }
 const edgeKey=(a,b)=>Math.min(a,b)*100+Math.max(a,b);
 
@@ -695,6 +702,7 @@ function after(animate){
     $('enddetail').textContent=`Você fez ${run+mapPts} pontos. O caminho certo aparece em vermelho.`;
     $('next').textContent='Recomeçar do Fácil'; $('again').hidden=true; $('endrank').hidden=false;
   }
+  metaAfter();
   $('how').textContent=tut?'Pular tutorial':'Como jogar';
   $('hint').textContent=tut?'Dica':`Dica −${25*mult()}`;
   $('hint').disabled=ended();
@@ -915,8 +923,78 @@ $('menupop').addEventListener('click',e=>{ if(e.target.closest('#how,#new')) men
 document.addEventListener('click',e=>{ if(!e.target.closest('.menu')) menuSet(false) });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ menuSet(false); $('rankmodal').hidden=true } });
 $('next').onclick=()=>{play('click'); if(tut) return endTutorial(); const up=levelUp(); if(up) lvlWins=0; fresh(up?lvl+1:lvl)};
-$('again').onclick=()=>{play('click');fresh(lvl,true)};
-$('how').onclick=()=>{play('click');tut?endTutorial():startTutorial()};
+$('again').onclick=()=>{play('click'); if(mode==='challenge'){ run=0; return newGame(ch.lvl,ch.seed) } fresh(lvl,true)};
+$('how').onclick=()=>{play('click'); if(tut) return endTutorial(); if(mode!=='run') exitMode(); startTutorial()};
+
+//META-START — modos (desafio por link, mapa do dia), estatísticas, conquistas e perfil
+const MK=KEY+'-m-'; // um slot salvo por modo especial; a partida normal segue em KEY
+const cleanTxt=(s,max)=>Array.from(String(s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim()).slice(0,max).join('');
+const el=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; return e };
+function slotLoad(m){ try{ return JSON.parse(localStorage.getItem(MK+m)||'null') }catch(e){ return null } }
+function setMode(m){ mode=m; try{ localStorage.setItem(KEY+'-mode',m) }catch(e){} }
+function mapLabel(){
+  const sz=' · '+n+'×'+n;
+  if(mode==='daily') return 'Mapa do dia '+ch.day.slice(8,10)+'/'+ch.day.slice(5,7)+sz;
+  return (mode==='challenge'?'Desafio · ':'')+'Mapa nº '+String(seed).padStart(5,'0')+sz;
+}
+function modeNext(){
+  if(mode==='daily') return 'mapa do dia';
+  return ch&&ch.t?(ch.by||'Meta')+': '+fmt(ch.t):'desafio';
+}
+function enterMode(m,info,saved){
+  if(mode==='run'&&!tut) save(); // guarda a partida normal antes de sair dela
+  setMode(m); ch=info; run=0; lvlWins=0;
+  newGame(info.lvl,info.seed,saved);
+}
+function exitMode(){
+  if(mode==='challenge'||ended()) try{ localStorage.removeItem(MK+mode) }catch(e){}
+  setMode('run'); ch=null; run=0; lvlWins=0;
+  let st=null; try{ st=JSON.parse(localStorage.getItem(KEY)||'null') }catch(e){}
+  if(st&&LV[st.lvl]&&st.seed) newGame(st.lvl,st.seed,st); else newGame(0);
+}
+// ?seed=12345&lvl=2&t=83&by=Nome  (lvl de 1 = Fácil a 4 = Mestre; t = segundos de quem desafiou)
+function readLink(){
+  let q; try{ q=new URLSearchParams(location.search) }catch(e){ return null }
+  if(!q.has('seed')) return null;
+  try{ history.replaceState(null,'',location.pathname+location.hash) }catch(e){}
+  const sd=+q.get('seed'), lv=(+(q.get('lvl')||1))-1, t=+q.get('t');
+  if(!Number.isInteger(sd)||sd<1||sd>999999||!Number.isInteger(lv)||!LV[lv]) return null;
+  return {seed:sd,lvl:lv,t:Number.isInteger(t)&&t>0&&t<=LV[lv].t?t:0,by:cleanTxt(q.get('by')||'',16)};
+}
+function metaStart(){
+  const link=readLink();
+  if(link){ setMode('challenge'); ch=link; newGame(link.lvl,link.seed); return true }
+  let m=''; try{ m=localStorage.getItem(KEY+'-mode')||'' }catch(e){}
+  const s=m==='challenge'||m==='daily'?slotLoad(m):null;
+  if(s&&s.ch&&LV[s.ch.lvl]&&s.ch.seed&&modeAlive(m,s.ch)){ setMode(m); ch=s.ch; newGame(s.ch.lvl,s.ch.seed,s); return true }
+  setMode('run'); return false;
+}
+const modeAlive=(m,info)=>m==='challenge';
+function metaAfter(){
+  $('new').textContent=mode==='run'?'Novo mapa':mode==='daily'?'Sair do mapa do dia':'Sair do desafio';
+  $('dare').hidden=!(solved&&!tut);
+  if(tut||!ended()||mode==='run') return;
+  $('next').textContent='Voltar ao jogo'; $('endrank').hidden=mode!=='daily';
+  $('again').hidden=mode!=='challenge'; $('again').textContent='Tentar de novo';
+  if(mode==='challenge'&&ch.t){
+    const me=Math.max(1,Math.round(elapsed/1000)), who=ch.by||'Quem desafiou';
+    $('enddetail').appendChild(el('p','vs',!solved?`${who} fez em ${fmt(ch.t)}.`
+      :me<ch.t?`Você bateu ${who}: ${fmt(me)} contra ${fmt(ch.t)}! 🏆`
+      :me===ch.t?`Empate com ${who}: ${fmt(me)}.`:`${who} ainda ganha: ${fmt(ch.t)} contra seus ${fmt(me)}.`));
+  }
+}
+function onEnd(won){}
+let toastT=0;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{t.hidden=true},3200) }
+async function shareChallenge(){
+  const secs=Math.max(1,Math.round(elapsed/1000)), u=new URL(location.pathname,location.origin), nm=rkName();
+  u.searchParams.set('seed',seed); u.searchParams.set('lvl',lvl+1); u.searchParams.set('t',secs); if(nm) u.searchParams.set('by',nm);
+  const text=`Fiz o mapa nº ${seed} (${LVNAME[lvl]}) do Ramal de Trilhos em ${fmt(secs)}. Bate meu tempo?`;
+  if(navigator.share){ try{ await navigator.share({title:'Ramal de Trilhos',text,url:u.href}); return }catch(e){ if(e&&e.name==='AbortError') return } }
+  try{ await navigator.clipboard.writeText(text+' '+u.href); toast('Link do desafio copiado!') }catch(e){ window.prompt('Copie o link do desafio:',u.href) }
+}
+$('dare').onclick=()=>{ play('click'); shareChallenge() };
+//META-END
 
 let lastTick=performance.now(),tk=0,lastBeep=-1;
 setInterval(()=>{
@@ -933,6 +1011,7 @@ function start(data){
   let st=data&&data.lvl!==undefined&&data.seed?data:null, seen=false;
   try{ best=+localStorage.getItem(KEY+'-best')||0; muted=!!localStorage.getItem(KEY+'-mute'); if(!st) st=JSON.parse(localStorage.getItem(KEY)||'null'); seen=!!localStorage.getItem(KEY+'-tut')||!!localStorage.getItem('ramal-v2-tut') }catch(e){}
   sndLabel();
+  if(metaStart()) return; // link de desafio ou modo especial em andamento
   if(st&&LV[st.lvl]&&st.seed) newGame(st.lvl,st.seed,st);
   else if(!seen) startTutorial();
   else newGame(0);
