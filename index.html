@@ -306,6 +306,86 @@ button:disabled{opacity:.4;cursor:default}
 @keyframes slide{from{transform:translateY(8px);opacity:0}}
 @keyframes tick{50%{opacity:.45}}
 </style>
+<style id="meta-css">
+/* meta: desafio, mapa do dia, estatísticas, conquistas, perfil */
+#toast{white-space:pre-line;position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;max-width:min(92vw,420px);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.end .vs{margin:10px 0 0;font-size:15px;font-weight:600}
+.tabs{display:flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden;flex:none}
+.tabs button{flex:1;border:0;border-radius:0;padding:7px 4px}
+.tabs button+button{border-left:2px solid var(--ink)}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+#ranklist li{grid-template-columns:34px 1fr auto auto}
+.lifebar .heart.gold{fill:var(--lamp);stroke:var(--lamp)}
+#ranklist .tm{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.menupop{max-height:min(70dvh,520px);overflow-y:auto}
+.sheetbody{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto}
+.sheet h3{margin:4px 0 0;font-family:var(--display);font-weight:800;font-size:18px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sheet .muted{margin:0;color:var(--muted);font-size:13px;text-align:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.tiles div{background:var(--tile);border-radius:8px;padding:8px 10px}
+.tiles b{display:block;font-family:var(--display);font-weight:800;font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums}
+.tiles span{font-size:12px;color:var(--muted)}
+.stt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.stt th,.stt td{padding:5px 4px;text-align:right;border-bottom:1px solid var(--line)}
+.stt th:first-child,.stt td:first-child{text-align:left}
+.stt th{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:14px}
+.recent li{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:6px;background:var(--tile)}
+.recent .ok{color:var(--go);font-weight:600}
+.recent .ko{color:var(--signal);font-weight:600}
+.recent small{color:var(--muted);white-space:nowrap}
+/* coleção: locomotivas e trilhos desbloqueados por conquistas, aplicados na malha via data-loco / data-skin */
+[data-loco="vermelha"]{--loco1:#c7321f;--loco2:#8e2213}
+[data-loco="azul"]{--loco1:#2a62d6;--loco2:#173f96}
+[data-loco="preta"]{--loco1:#30363d;--loco2:#14181c}
+[data-loco="dourada"]{--loco1:#d9a520;--loco2:#9c7410}
+[data-skin="madeira"]{--sk-bl:#c9b48a;--sk-sl:#6b4a2b;--sk-rl:#4a3826}
+[data-skin="ferrugem"]{--sk-bl:#b9a796;--sk-sl:#5c4033;--sk-rl:#a0522d}
+[data-skin="neon"]{--sk-bl:#1d2b3a;--sk-sl:#18d4c8;--sk-rl:#ff4fd8}
+[data-skin="ouro"]{--sk-bl:#e8dcb0;--sk-sl:#8a6a2a;--sk-rl:#c99a10}
+#board .boiler,#board .roof,.lk .boiler,.lk .roof{fill:var(--loco1,var(--go))}
+#board .cabr,.lk .cabr{fill:var(--loco2,var(--go2))}
+#board .bl,.lk .bl{stroke:var(--sk-bl,var(--ballast))}
+#board .sl,.lk .sl{stroke:var(--sk-sl,var(--sleeper))}
+#board .fixed:not(.done) .rl,.lk .rl{stroke:var(--sk-rl,var(--rail))}
+.lk .wh,.lk .chim{fill:var(--ink)}
+.lk .chimin{fill:var(--tunnel)}
+.lk .lampc{fill:var(--lamp)}
+.lk .band{stroke:var(--on-solid);stroke-width:.025;opacity:.55;fill:none}
+.lk .bl{stroke-width:.64;fill:none}
+.lk .sl{stroke-width:.46;stroke-dasharray:.07 .1;fill:none}
+.lk .rl{stroke-width:.07;fill:none}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px}
+.pick{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;font-size:13px}
+.pick svg{width:64px;height:40px}
+.pick[aria-pressed="true"]{background:var(--tile);border-color:var(--go);box-shadow:inset 0 0 0 1px var(--go)}
+.pick:disabled{opacity:.45}
+.achs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.achs li{display:grid;grid-template-columns:32px 1fr;gap:0 8px;align-items:center;padding:7px 10px;border-radius:8px;background:var(--tile)}
+.achs li.off{opacity:.5;filter:grayscale(1)}
+.achs i{grid-row:span 2;font-style:normal;font-size:22px;text-align:center}
+.achs b{font-weight:600;font-size:14px}
+.achs span{font-size:12px;color:var(--muted)}
+/* perfil */
+#ranklist button.nm{display:block;min-width:0;padding:0;border:0;background:none;color:inherit;font:600 15px var(--body);text-align:left;cursor:pointer;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline dotted var(--muted);text-underline-offset:3px}
+.pcard{display:flex;align-items:center;gap:14px}
+.pcard .who{min-width:0;display:flex;flex-direction:column;gap:4px}
+.pcard .who b{font-family:var(--display);font-weight:800;font-size:26px;line-height:1;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .who small{color:var(--muted);font-size:13px}
+.pcard .look{display:flex;gap:6px}
+.pcard .look svg{width:56px;height:32px}
+.avatar{position:relative;flex:none;width:76px;height:76px;border-radius:50%;overflow:hidden;display:grid;place-items:center;border:3px solid var(--ink);
+  background:hsl(var(--hue,200) 45% 42%);color:#fff;font-family:var(--display);font-weight:800;font-size:34px}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--tile)}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badges span{display:grid;place-items:center;width:42px;height:42px;border-radius:8px;background:var(--tile);font-size:24px}
+.badges span.off{opacity:.3;filter:grayscale(1)}
+.pform{display:flex;flex-direction:column;gap:8px}
+.pform label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600;color:var(--muted)}
+.pform input{min-width:0;font:600 16px var(--body);color:var(--ink);background:var(--tile);border:2px solid var(--line);border-radius:8px;padding:9px 10px}
+.pform input:focus{outline:none;border-color:var(--draw)}
+</style>
 </head>
 <body>
 <main class="app">
@@ -333,7 +413,7 @@ button:disabled{opacity:.4;cursor:default}
       <div class="coach" id="coachbox"><p id="coach" aria-live="polite"></p></div>
       <div class="end" id="end" role="status" hidden>
         <div><strong id="endtitle"></strong><p id="enddetail"></p></div>
-        <div class="endbtns"><button type="button" id="again">Tentar de novo</button><button type="button" id="next">Próximo mapa</button><button type="button" id="endrank" hidden>Ver ranking</button></div>
+        <div class="endbtns"><button type="button" id="again">Tentar de novo</button><button type="button" id="next">Próximo mapa</button><button type="button" id="endrank" hidden>Ver ranking</button><button type="button" id="dare" hidden>⚔ Desafiar</button></div>
       </div>
     </div>
     <div class="bar">
@@ -344,6 +424,10 @@ button:disabled{opacity:.4;cursor:default}
         <button type="button" id="menubtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <div class="menupop" id="menupop" hidden>
           <button type="button" id="rank">🏆 Ranking</button>
+          <button type="button" id="daily">📅 Mapa do dia</button>
+          <button type="button" id="stats">📊 Estatísticas</button>
+          <button type="button" id="coll">🏅 Coleção</button>
+          <button type="button" id="me">👤 Perfil</button>
           <button type="button" id="how">Como jogar</button>
           <button type="button" id="snd" aria-pressed="true">Som ✓</button>
           <button type="button" id="autox" aria-pressed="false" title="Marca ✕ nas casas livres quando a linha ou coluna fica completa">Auto-✕</button>
@@ -360,12 +444,22 @@ button:disabled{opacity:.4;cursor:default}
 <div class="modal" id="rankmodal" hidden role="dialog" aria-modal="true" aria-labelledby="ranktitle">
   <div class="sheet">
     <h2 id="ranktitle">🏆 Ranking</h2>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-all">Geral</button><button type="button" role="tab" id="tab-day">Hoje</button></div>
     <ol id="ranklist"></ol>
     <p id="rankmsg"></p>
-    <form id="rankform"><input id="rankname" maxlength="16" placeholder="Seu nome" autocomplete="nickname"><button type="submit" class="primary">Enviar recorde</button></form>
+    <form id="rankform"><input id="rankname" maxlength="16" placeholder="Seu nome" autocomplete="nickname"><button type="submit" class="primary" id="ranksend">Enviar recorde</button></form>
+    <button type="button" class="primary" id="rankplay" hidden>Jogar o mapa de hoje</button>
     <button type="button" id="rankclose">Fechar</button>
   </div>
 </div>
+<div class="modal" id="sheetmodal" hidden role="dialog" aria-modal="true" aria-labelledby="sheettitle">
+  <div class="sheet">
+    <h2 id="sheettitle"></h2>
+    <div class="sheetbody" id="sheetbody"></div>
+    <button type="button" id="sheetclose">Fechar</button>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
 //CORE-START
@@ -582,6 +676,7 @@ let P,n=5,lvl=0,seed=1,pm,marks,given,solved=false,raf=0;
 let tut=null,note='',flash=[],fx=[],prevPm=null,prevOk=null,winAnim=false;
 let lives=3,elapsed=0,mapPts=0,run=0,mistakes=0,hintsUsed=0,scored=new Set(),lost='',started=false,winInfo=null,best=0,prevLives=3,lvlWins=0;
 const WINS_UP=3, LVNAME=['Fácil','Médio','Difícil','Mestre','Mestre+'], TOP=LV.length-1;
+let mode='run',ch=null,extra=0,streak=0; // modo: run (partida normal), challenge (link de desafio), daily (mapa do dia); extra = vidas extras, streak = vitórias seguidas
 let AC=null,muted=false,noiseBuf=null,focus=null;
 function audio(){
   if(muted) return null;
@@ -674,9 +769,9 @@ const ended=()=>solved||!!lost;
 const mult=()=>lvl+1;
 
 const state=()=>tut?{}:({gen:GEN,lvl,seed,pm:Array.from(pm),marks:Array.from(marks),given:Array.from(given),
-  lives,elapsed,mapPts,run,mistakes,hintsUsed,scored:[...scored],lost,started,winInfo,lvlWins});
-function save(){ if(tut) return; try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){} }
-function bumpBest(){ if(run+mapPts>best){best=run+mapPts; try{localStorage.setItem(KEY+'-best',String(best))}catch(e){}} }
+  lives,elapsed,mapPts,run,mistakes,hintsUsed,scored:[...scored],lost,started,winInfo,lvlWins,extra,streak});
+function save(){ if(tut) return; try{ if(mode==='run') localStorage.setItem(KEY,JSON.stringify(state())); else localStorage.setItem(MK+mode,JSON.stringify({...state(),ch})) }catch(e){} }
+function bumpBest(){ if(mode!=='run') return; if(run+mapPts>best){best=run+mapPts; try{localStorage.setItem(KEY+'-best',String(best))}catch(e){}} }
 
 function reset(){
   given=Uint8Array.from(P.fixed); pm=Uint8Array.from(P.fixed); marks=new Uint8Array(n*n);
@@ -693,19 +788,20 @@ function newGame(level,sd,saved){
     for(let i=0;i<n*n;i++) if(given[i]) pm[i]=given[i];
     lives=prevLives=Math.max(0,Math.min(3,saved.lives??3)); elapsed=saved.elapsed||0; mapPts=saved.mapPts||0; run=saved.run||0;
     mistakes=saved.mistakes||0; hintsUsed=saved.hintsUsed||0; scored=new Set(saved.scored||[]); lost=saved.lost||''; started=!!saved.started; winInfo=saved.winInfo||null; lvlWins=saved.lvlWins||0;
+    extra=Math.max(0,Math.min(XL_MAX,saved.extra|0)); streak=Math.max(0,saved.streak|0);
   }
   lvlUI();
-  $('mapno').textContent='Mapa nº '+String(seed).padStart(5,'0')+' · '+n+'×'+n;
+  $('mapno').textContent=mapLabel();
   after(false);
 }
 const levelUp=()=>!tut&&lvl<TOP&&lvlWins>=WINS_UP;
 function lvlUI(){
   $('lvlname').textContent=tut?'Tutorial':LVNAME[lvl];
-  let h=''; if(!tut&&lvl<TOP) for(let k=0;k<WINS_UP;k++) h+=`<i class="${k<lvlWins?'on':''}"></i>`;
+  let h=''; if(!tut&&lvl<TOP&&mode==='run') for(let k=0;k<WINS_UP;k++) h+=`<i class="${k<lvlWins?'on':''}"></i>`;
   $('lvlpips').innerHTML=h;
-  $('lvlnext').textContent=tut?'':lvl>=TOP?'nível máximo':levelUp()?'subindo!':`${WINS_UP-Math.min(lvlWins,WINS_UP)} vitória${WINS_UP-lvlWins===1?'':'s'} pra ${LVNAME[lvl+1]}`;
+  $('lvlnext').textContent=tut?'':mode!=='run'?modeNext():lvl>=TOP?'nível máximo':levelUp()?'subindo!':`${WINS_UP-Math.min(lvlWins,WINS_UP)} vitória${WINS_UP-lvlWins===1?'':'s'} pra ${LVNAME[lvl+1]}`;
 }
-function fresh(level,sameSeed){ if(lost){ run=0; level=0; lvlWins=0; sameSeed=false } newGame(level,sameSeed?seed:0) }
+function fresh(level,sameSeed){ if(mode!=='run') return exitMode(); if(lost){ run=0; level=0; lvlWins=0; extra=0; streak=0; sameSeed=false } newGame(level,sameSeed?seed:0) }
 function startTutorial(){
   if(lost) run=0;
   tut={step:0}; n=4; P=puzzleFromPath(4,[8,9,5,1,2,3,7],W,E); reset();
@@ -750,11 +846,11 @@ function showGain(g){
   }, reduce?700:1500);
   setTimeout(()=>ov.remove(), reduce?900:1800);
 }
-function lose(reason){ lost=reason; lvlWins=0; setTimeout(()=>autoSubmit(),0); bumpBest(); play('lose') }
+function lose(reason){ lost=reason; if(mode==='run'){ lvlWins=0; streak=0; setTimeout(()=>autoSubmit(),0) } bumpBest(); play('lose'); onEnd(false) }
 function award(){
   const m=mult(), left=Math.max(0,Math.ceil(LV[lvl].t-elapsed/1000)), errs=mistakes+hintsUsed;
   const tb=left*20*m, lb=lives*500*m, pb=errs===0?1000*m:0, gain=mapPts+tb+lb+pb;
-  run+=gain; mapPts=0; lvlWins++; winInfo={gain,tb,lb,pb,stars:errs===0?3:errs===1?2:1}; bumpBest(); showGain(gain);
+  run+=gain; mapPts=0; const xl=mode==='run'&&streakWin(); winInfo={gain,tb,lb,pb,xl,stars:errs===0?3:errs===1?2:1}; bumpBest(); showGain(gain); onEnd(true);
 }
 const edgeKey=(a,b)=>Math.min(a,b)*100+Math.max(a,b);
 
@@ -768,7 +864,7 @@ function connect(a,b,d){
     if(tut){ note='Por aí não. Siga as casas destacadas em amarelo.'; return -1 }
     lives--; mistakes++; fx.push({i:b,t:'−1 vida',c:'badfx'});
     note='Trecho errado: o caminho não passa por aí. Você perdeu uma vida.';
-    if(lives<=0) lose('vidas');
+    if(lives<=0&&!useExtra()) lose('vidas');
     return -1;
   }
   pm[a]|=d; pm[b]|=od; marks[a]=marks[b]=0; note=''; play('lay');
@@ -874,16 +970,17 @@ function hud(){
       <line class="slash" x1="1" y1="1" x2="23" y2="21"/></svg>`;
     else h+=`<svg class="heart ${k<lives?'':'off'}" viewBox="0 0 24 22" aria-hidden="true">${HEART}</svg>`;
   }
+  for(let k=0;k<extra;k++) h+=`<svg class="heart gold" viewBox="0 0 24 22" aria-hidden="true">${HEART}</svg>`;
   const le=$('lives'), animating=lives===+le.dataset.l&&performance.now()<goneUntil;
-  if(le.dataset.v!==lives+'/'+prevLives&&!animating){
+  if(le.dataset.v!==lives+'/'+prevLives+'/'+extra&&!animating){
     if(lives<prevLives&&!tut){ goneUntil=performance.now()+1100; try{ navigator.vibrate&&navigator.vibrate([60,40,160]) }catch(e){} }
-    le.innerHTML=tut?'':h; le.dataset.v=lives+'/'+prevLives; le.dataset.l=lives }
+    le.innerHTML=tut?'':h; le.dataset.v=lives+'/'+prevLives+'/'+extra; le.dataset.l=lives }
   $('fuelbox').hidden=tut||!P.K; $('fuel').textContent=P.K+' casas';
   if(tut){ $('lives').innerHTML=''; $('lives').dataset.v=''; $('time').textContent='–'; $('time').className='' }
   else{
     const left=Math.max(0,Math.ceil(LV[lvl].t-elapsed/1000));
     $('time').textContent=fmt(left); $('time').className=left<=15&&started&&!ended()?'low':'';
-    $('lives').setAttribute('aria-label',lives+' vidas');
+    $('lives').setAttribute('aria-label',lives+' vidas'+(extra?` e ${extra} extra${extra>1?'s':''}`:''));
   }
   const pe=$('pts'), was=+pe.textContent||0; if(!counting) pe.textContent=run+mapPts;
   if(!counting&&run+mapPts>was){ pe.classList.remove('bump'); void pe.offsetWidth; pe.classList.add('bump') } $('best').textContent=Math.max(best,run+mapPts);
@@ -910,6 +1007,7 @@ function after(animate){
     $('enddetail').textContent=`Você fez ${run+mapPts} pontos. O caminho certo aparece em vermelho.`;
     $('next').textContent='Recomeçar do Fácil'; $('again').hidden=true; $('endrank').hidden=false;
   }
+  metaAfter();
   $('how').textContent=tut?'Pular tutorial':'Como jogar';
   $('hint').textContent=tut?'Dica':`Dica −${25*mult()}`;
   $('hint').disabled=ended();
@@ -1195,44 +1293,369 @@ function autoxLabel(){ $('autox').textContent=autoX?'Auto-✕ ligado':'Auto-✕ 
 const RK=KEY+'-rank';
 const rkId=()=>{ let id=''; try{ id=localStorage.getItem(RK+'-id')||'' }catch(e){} if(!id){ id=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()); try{localStorage.setItem(RK+'-id',id)}catch(e){} } return id };
 const rkName=()=>{ try{ return localStorage.getItem(RK+'-name')||'' }catch(e){ return '' } };
+// token secreto deste aparelho: o servidor guarda só o hash e exige o token para mexer no ranking/perfil deste id
+const rkTok=()=>{ let t=''; try{ t=localStorage.getItem(RK+'-tok')||'' }catch(e){}
+  if(!/^[a-f0-9]{32}$/.test(t)){ const a=new Uint8Array(16); crypto.getRandomValues(a); t=Array.from(a,x=>x.toString(16).padStart(2,'0')).join(''); try{localStorage.setItem(RK+'-tok',t)}catch(e){} }
+  return t };
 function drawRank(list,msg){
-  const ol=$('ranklist'); ol.textContent=''; const me=rkId();
-  if(!list.length){ const li=document.createElement('li'); li.textContent='Ninguém no ranking ainda. Seja o primeiro!'; li.style.display='block'; ol.appendChild(li) }
-  list.forEach((e,k)=>{ const li=document.createElement('li'); if(e.id===me) li.className='me';
-    for(const [c,t] of [['pos',k+1],['nm',e.name],['sc',e.score]]){ const sp=document.createElement('span'); sp.className=c; sp.textContent=t; li.appendChild(sp) }
+  const ol=$('ranklist'); ol.textContent=''; const me=rkId(), day=rankTab==='day';
+  if(!list.length){ const li=el('li','',day?'Ninguém jogou o mapa de hoje ainda. Seja o primeiro!':'Ninguém no ranking ainda. Seja o primeiro!'); li.style.display='block'; ol.appendChild(li) }
+  list.forEach((e,k)=>{ const li=el('li',e.id===me?'me':'');
+    const nm=el('button','nm',cleanTxt(e.name||'?',16)); nm.type='button'; nm.title='Ver perfil'; nm.onclick=()=>openProfile(e.id,e);
+    li.append(el('span','pos',String(k+1)),nm,el('span','tm',day?(e.won?fmt(e.secs):'✕'):''),el('span','sc',String(+e.score||0)));
     ol.appendChild(li) });
   $('rankmsg').textContent=msg||'';
 }
-async function rankFetch(){ try{ const r=await fetch('/api/ranking',{cache:'no-store'}); if(!r.ok) throw 0; return await r.json() }catch(e){ return null } }
+async function api(url,body){
+  try{ const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+    const d=await r.json().catch(()=>({})); return r.ok?d:{error:(d&&d.error)||'Falhou ('+r.status+').',status:r.status} }catch(e){ return { error:'Sem conexão.' } }
+}
 async function rankSend(name){
   if(!best) return { error:'Faça pontos pra entrar no ranking.' };
-  try{ const r=await fetch('/api/ranking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:rkId(),name,score:best})});
-    const d=await r.json(); return r.ok?d:{error:d.error||'Falhou'} }catch(e){ return { error:'Sem conexão.' } }
+  return api('/api/ranking',{id:rkId(),token:rkTok(),name,score:best});
 }
-async function openRank(){
+let rankTab='all';
+function rankNote(){
+  if(rankTab==='all') return best?`Seu recorde: ${best}`:'Faça pontos pra entrar no ranking.';
+  const r=dailyRec();
+  if(!r) return mode==='daily'?'Termine o mapa de hoje pra entrar no ranking do dia.':'Você ainda não jogou o mapa de hoje.';
+  return `Seu resultado hoje: ${r.score} pontos${r.won?' em '+fmt(r.secs):' (descarrilou)'}`+(r.sent?'.':'. Envie pra entrar no ranking.');
+}
+async function openRank(tab){
+  rankTab=tab||rankTab; const day=rankTab==='day', r=dailyRec(), want=rankTab;
   $('rankmodal').hidden=false; $('rankname').value=rkName(); $('rankmsg').textContent='Carregando…'; $('ranklist').textContent='';
-  $('rankform').hidden=!best; const list=await rankFetch();
-  if(list) drawRank(list, best?`Seu recorde: ${best}`:'Faça pontos pra entrar no ranking.'); else $('rankmsg').textContent='Não deu pra carregar o ranking.';
+  for(const t of ['all','day']){ const b=$('tab-'+t); b.setAttribute('aria-selected',String(t===rankTab)); b.classList.toggle('on',t===rankTab) }
+  $('ranktitle').textContent=day?'📅 Mapa do dia':'🏆 Ranking';
+  $('ranksend').textContent=day?'Enviar resultado':'Enviar recorde';
+  $('rankform').hidden=day?!(r&&!r.sent):!best;
+  $('rankplay').hidden=!day||!!r||mode==='daily';
+  const list=await api(day?'/api/ranking?day='+today():'/api/ranking');
+  if(want!==rankTab) return; // trocou de aba enquanto carregava
+  if(Array.isArray(list)) drawRank(list,rankNote()); else $('rankmsg').textContent='Não deu pra carregar o ranking.';
 }
 async function autoSubmit(){ const n=rkName(); if(n&&best) await rankSend(n) }
-$('rank').onclick=()=>{ menuSet(false); openRank() };
-$('endrank').onclick=()=>{ play('click'); openRank() };
+$('rank').onclick=()=>{ menuSet(false); openRank('all') };
+$('tab-all').onclick=()=>openRank('all');
+$('tab-day').onclick=()=>openRank('day');
+$('rankplay').onclick=()=>{ $('rankmodal').hidden=true; openDaily() };
+$('endrank').onclick=()=>{ play('click'); openRank(mode==='daily'?'day':'all') };
 $('rankclose').onclick=()=>{ $('rankmodal').hidden=true };
 $('rankmodal').addEventListener('click',e=>{ if(e.target.id==='rankmodal') $('rankmodal').hidden=true });
-$('rankform').onsubmit=async e=>{ e.preventDefault(); const name=$('rankname').value.trim().slice(0,16); if(!name){ $('rankname').focus(); return }
+$('rankform').onsubmit=async e=>{ e.preventDefault(); const name=cleanTxt($('rankname').value,16); if(!name){ $('rankname').focus(); return }
   try{localStorage.setItem(RK+'-name',name)}catch(e){} $('rankmsg').textContent='Enviando…';
-  const d=await rankSend(name); if(d.error) $('rankmsg').textContent=d.error; else { drawRank(d.list, `Você está em ${d.rank}º lugar!`); play('fanfare') } };
+  const d=rankTab==='day'?await dailySend():await rankSend(name);
+  if(d.error){ $('rankmsg').textContent=d.error; return }
+  syncProfile();
+  if(rankTab==='day') $('rankform').hidden=true;
+  drawRank(d.list, d.already?'Você já tinha enviado o resultado de hoje.':d.rank?`Você está em ${d.rank}º lugar!`:'Enviado! Ainda fora do top, continue tentando.'); play('fanfare') };
 const menuSet=open=>{ $('menupop').hidden=!open; $('menubtn').setAttribute('aria-expanded',open) };
 $('menubtn').onclick=e=>{ e.stopPropagation(); menuSet($('menupop').hidden) };
 $('menupop').addEventListener('click',e=>{ if(e.target.closest('#how,#new')) menuSet(false) });
 document.addEventListener('click',e=>{ if(!e.target.closest('.menu')) menuSet(false) });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ menuSet(false); $('rankmodal').hidden=true } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ menuSet(false); $('rankmodal').hidden=true; $('sheetmodal').hidden=true } });
 document.addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='z'&&!e.target.closest?.('input,textarea,[contenteditable]')&&$('rankmodal').hidden){ e.preventDefault(); undo() }
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='z'&&!e.target.closest?.('input,textarea,[contenteditable]')&&$('rankmodal').hidden&&$('sheetmodal').hidden){ e.preventDefault(); undo() }
 });
 $('next').onclick=()=>{play('click'); if(tut) return endTutorial(); const up=levelUp(); if(up) lvlWins=0; fresh(up?lvl+1:lvl)};
-$('again').onclick=()=>{play('click');fresh(lvl,true)};
-$('how').onclick=()=>{play('click');tut?endTutorial():startTutorial()};
+$('again').onclick=()=>{play('click'); if(mode==='challenge'){ run=0; return newGame(ch.lvl,ch.seed) } fresh(lvl,true)};
+$('how').onclick=()=>{play('click'); if(tut) return endTutorial(); if(mode!=='run') exitMode(); startTutorial()};
+
+//META-START — modos (desafio por link, mapa do dia), estatísticas, conquistas e perfil
+const MK=KEY+'-m-'; // um slot salvo por modo especial; a partida normal segue em KEY
+const cleanTxt=(s,max)=>Array.from(String(s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim()).slice(0,max).join('');
+const el=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; return e };
+function slotLoad(m){ try{ return JSON.parse(localStorage.getItem(MK+m)||'null') }catch(e){ return null } }
+function setMode(m){ mode=m; try{ localStorage.setItem(KEY+'-mode',m) }catch(e){} }
+function mapLabel(){
+  const sz=' · '+n+'×'+n;
+  if(mode==='daily') return 'Mapa do dia '+ch.day.slice(8,10)+'/'+ch.day.slice(5,7)+sz;
+  return (mode==='challenge'?'Desafio · ':'')+'Mapa nº '+String(seed).padStart(5,'0')+sz;
+}
+function modeNext(){
+  if(mode==='daily') return 'mapa do dia';
+  return ch&&ch.t?(ch.by||'Meta')+': '+fmt(ch.t):'desafio';
+}
+function enterMode(m,info,saved){
+  if(mode==='run'&&!tut) save(); // guarda a partida normal antes de sair dela
+  setMode(m); ch=info; run=0; lvlWins=0; extra=0; streak=0;
+  newGame(info.lvl,info.seed,saved);
+}
+function exitMode(){
+  if(mode==='challenge'||ended()) try{ localStorage.removeItem(MK+mode) }catch(e){}
+  setMode('run'); ch=null; run=0; lvlWins=0; extra=0; streak=0;
+  let st=null; try{ st=JSON.parse(localStorage.getItem(KEY)||'null') }catch(e){}
+  if(st&&LV[st.lvl]&&st.seed) newGame(st.lvl,st.seed,st); else newGame(0);
+}
+// ?seed=12345&lvl=2&t=83&by=Nome  (lvl de 1 = Fácil a 4 = Mestre; t = segundos de quem desafiou)
+function readLink(){
+  let q; try{ q=new URLSearchParams(location.search) }catch(e){ return null }
+  if(!q.has('seed')) return null;
+  try{ history.replaceState(null,'',location.pathname+location.hash) }catch(e){}
+  const sd=+q.get('seed'), lv=(+(q.get('lvl')||1))-1, t=+q.get('t');
+  if(!Number.isInteger(sd)||sd<1||sd>999999||!Number.isInteger(lv)||!LV[lv]) return null;
+  return {seed:sd,lvl:lv,t:Number.isInteger(t)&&t>0&&t<=LV[lv].t?t:0,by:cleanTxt(q.get('by')||'',16)};
+}
+function metaStart(){
+  applyLook();
+  const link=readLink();
+  if(link){ setMode('challenge'); ch=link; newGame(link.lvl,link.seed); return true }
+  let m=''; try{ m=localStorage.getItem(KEY+'-mode')||'' }catch(e){}
+  const s=m==='challenge'||m==='daily'?slotLoad(m):null;
+  if(s&&s.ch&&LV[s.ch.lvl]&&s.ch.seed&&modeAlive(m,s.ch)){ setMode(m); ch=s.ch; newGame(s.ch.lvl,s.ch.seed,s); return true }
+  setMode('run'); return false;
+}
+const modeAlive=(m,info)=>m==='challenge'||(m==='daily'&&info.day===today());
+function metaAfter(){
+  $('new').textContent=mode==='run'?'Novo mapa':mode==='daily'?'Sair do mapa do dia':'Sair do desafio';
+  $('dare').hidden=!(solved&&!tut); $('endrank').textContent=mode==='daily'?'Ranking do dia':'Ver ranking';
+  $('daily').textContent='📅 Mapa do dia'+((dailyRec()||{}).done?' ✓':'');
+  if(solved&&!tut&&mode==='run'&&winInfo) $('enddetail').appendChild(el('p','vs',winInfo.xl?`♥ Vida extra! ${streak} vitórias seguidas.`
+    :extra>=XL_MAX?`${streak} vitórias seguidas · vidas extras no máximo.`:`Sequência: ${streak%XL_EVERY}/${XL_EVERY} vitórias pra ganhar uma vida extra.`));
+  if(tut||!ended()||mode==='run') return;
+  $('next').textContent='Voltar ao jogo'; $('endrank').hidden=mode!=='daily';
+  $('again').hidden=mode!=='challenge'; $('again').textContent='Tentar de novo';
+  if(mode==='challenge'&&ch.t){
+    const me=Math.max(1,Math.round(elapsed/1000)), who=ch.by||'Quem desafiou';
+    $('enddetail').appendChild(el('p','vs',!solved?`${who} fez em ${fmt(ch.t)}.`
+      :me<ch.t?`Você bateu ${who}: ${fmt(me)} contra ${fmt(ch.t)}! 🏆`
+      :me===ch.t?`Empate com ${who}: ${fmt(me)}.`:`${who} ainda ganha: ${fmt(ch.t)} contra seus ${fmt(me)}.`));
+  }
+}
+// Mapa do dia: seed e nível saem da data em UTC-3, então todo mundo joga o mesmo mapa; vale uma tentativa por dia.
+const today=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+function dayShift(day,k){ const d=new Date(day+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+k); return d.toISOString().slice(0,10) }
+function dailyInfo(day){
+  let h=2166136261; for(const c of 'ramal:'+day){ h^=c.charCodeAt(0); h=Math.imul(h,16777619) }
+  return {day,seed:(h>>>0)%99999+1,lvl:[3,1,1,1,2,2,2][new Date(day+'T12:00:00Z').getUTCDay()]}; // dom Mestre, seg–qua Médio, qui–sáb Difícil
+}
+const DK=KEY+'-daily';
+const dailyRaw=()=>{ try{ return JSON.parse(localStorage.getItem(DK)||'null') }catch(e){ return null } };
+const dailyRec=()=>{ const r=dailyRaw(); return r&&r.day===today()?r:null };
+function openDaily(){
+  menuSet(false); play('click');
+  const info=dailyInfo(today()), r=dailyRec();
+  if(r&&r.done) return openRank('day');
+  if(mode==='daily') return;
+  const s=slotLoad('daily');
+  enterMode('daily',info,s&&s.ch&&s.ch.day===info.day?s:null);
+  toast(`Mapa do dia · ${LVNAME[info.lvl]} · uma tentativa valendo ranking`);
+}
+async function dailySend(){
+  const r=dailyRaw();
+  if(!r||!r.done) return { error:'Jogue o mapa de hoje primeiro.' };
+  const d=await api('/api/ranking',{id:rkId(),token:rkTok(),name:rkName(),score:r.score,day:r.day,secs:r.secs,won:r.won});
+  if(!d.error){ r.sent=true; try{ localStorage.setItem(DK,JSON.stringify(r)) }catch(e){} }
+  return d;
+}
+$('daily').onclick=openDaily;
+// Vidas extras: a cada 3 vitórias seguidas na partida normal ganha uma (máx. 3). Elas só entram quando o
+// último coração do mapa acaba, e a sequência zera quando a partida termina em derrota.
+const XL_EVERY=3, XL_MAX=3;
+function streakWin(){ lvlWins++; streak++; if(streak%XL_EVERY===0&&extra<XL_MAX){ extra++; return true } return false }
+function useExtra(){
+  if(mode!=='run'||extra<=0) return false;
+  extra--; lives=1; note='Uma vida extra te salvou! Você continua com um coração.';
+  return true;
+}
+// Estatísticas locais: últimas partidas, números por nível e a sequência de dias no mapa do dia.
+const SK=KEY+'-stats';
+const statsNew=()=>({v:1,games:[],lv:LV.map(()=>({p:0,w:0,ts:0,bs:0})),noErr:0,maxLvl:0,extras:0,chBeat:0,daily:{n:0,last:'',cur:0,max:0}});
+function statsLoad(){
+  const d=statsNew(); let s=null; try{ s=JSON.parse(localStorage.getItem(SK)||'null') }catch(e){}
+  if(!s||s.v!==1) return d;
+  return {...d,...s,daily:{...d.daily,...s.daily},lv:d.lv.map((L,k)=>({...L,...(s.lv&&s.lv[k])})),games:Array.isArray(s.games)?s.games:[]};
+}
+function recordGame(won){
+  const s=statsLoad(), secs=Math.max(1,Math.round(elapsed/1000)), L=s.lv[lvl], errs=mistakes+hintsUsed;
+  L.p++;
+  if(won){ L.w++; L.ts+=secs; if(!L.bs||secs<L.bs) L.bs=secs; if(!errs) s.noErr++; if(winInfo&&winInfo.xl) s.extras++ }
+  if(mode==='run') s.maxLvl=Math.max(s.maxLvl,levelUp()?lvl+1:lvl);
+  if(mode==='challenge'&&won&&ch.t&&secs<ch.t) s.chBeat++;
+  if(mode==='daily'){ const d=s.daily; if(d.last!==ch.day){ d.n++; d.cur=d.last===dayShift(ch.day,-1)?d.cur+1:1; d.last=ch.day; d.max=Math.max(d.max,d.cur) } }
+  s.games.unshift({at:Date.now(),l:lvl,m:mode[0],w:won?1:0,s:secs,p:won?(winInfo?winInfo.gain:0):Math.max(0,mapPts),e:errs});
+  s.games.length=Math.min(s.games.length,100);
+  try{ localStorage.setItem(SK,JSON.stringify(s)) }catch(e){}
+  return s;
+}
+const dailyStreak=s=>s.daily.last===today()||s.daily.last===dayShift(today(),-1)?s.daily.cur:0;
+const statWins=s=>s.lv.reduce((a,L)=>a+L.w,0);
+const pct=(a,b)=>b?Math.round(a*100/b)+'%':'–';
+function sheet(title){ menuSet(false); $('sheettitle').textContent=title; const b=$('sheetbody'); b.textContent=''; b.scrollTop=0; $('sheetmodal').hidden=false; return b }
+function tiles(list){ const d=el('div','tiles'); for(const [k,v] of list){ const t=el('div'); t.append(el('b','',String(v)),el('span','',k)); d.appendChild(t) } return d }
+function openStats(){
+  play('click');
+  const s=statsLoad(), b=sheet('📊 Estatísticas'), played=s.lv.reduce((a,L)=>a+L.p,0), wins=statWins(s);
+  b.appendChild(tiles([['Partidas',played],['Vitórias',wins],['Taxa de vitória',pct(wins,played)],['Mapas sem erro',s.noErr],
+    ['Dias seguidos no mapa do dia',dailyStreak(s)],['Maior sequência diária',s.daily.max]]));
+  const t=el('table','stt'), hr=el('tr');
+  for(const h of ['Nível','Jogos','Vitórias','Taxa','Tempo médio','Melhor']) hr.appendChild(el('th','',h));
+  t.appendChild(hr);
+  s.lv.forEach((L,k)=>{ const tr=el('tr');
+    for(const v of [LVNAME[k],L.p,L.w,pct(L.w,L.p),L.w?fmt(Math.round(L.ts/L.w)):'–',L.bs?fmt(L.bs):'–']) tr.appendChild(el('td','',String(v)));
+    t.appendChild(tr) });
+  b.append(el('h3','','Por nível'),t,el('h3','','Últimas partidas'));
+  if(!s.games.length){ b.appendChild(el('p','muted','Jogue um mapa pra começar o histórico.')); return }
+  const ul=el('ul','recent'), MODE={d:' · mapa do dia',c:' · desafio'};
+  for(const g of s.games.slice(0,15)){
+    const li=el('li'), left=el('span');
+    left.append(el('span',g.w?'ok':'ko',g.w?'✓ ':'✕ '),document.createTextNode(`${LVNAME[g.l]||'?'} · ${fmt(g.s)} · ${g.p} pts`));
+    li.append(left,el('small','',new Date(g.at).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+(MODE[g.m]||'')));
+    ul.appendChild(li);
+  }
+  b.appendChild(ul);
+}
+$('stats').onclick=openStats;
+$('sheetclose').onclick=()=>{ $('sheetmodal').hidden=true };
+$('sheetmodal').addEventListener('click',e=>{ if(e.target.id==='sheetmodal') $('sheetmodal').hidden=true });
+// Conquistas saem das estatísticas locais; algumas desbloqueiam locomotivas e trilhos da coleção.
+const LOCOS={verde:'Verde',vermelha:'Vermelha',azul:'Azul',preta:'Preta',dourada:'Dourada'};
+const SKINS={classico:'Clássico',madeira:'Madeira',ferrugem:'Ferrugem',neon:'Neon',ouro:'Ouro'};
+const ACH=[
+  {id:'primeira',ic:'🚂',t:'Primeira linha',d:'Vença um mapa.',ok:s=>statWins(s)>=1,loco:'vermelha'},
+  {id:'diario',ic:'🌅',t:'Bom dia, maquinista',d:'Jogue um mapa do dia.',ok:s=>s.daily.n>=1,loco:'azul'},
+  {id:'extra',ic:'♥',t:'Fôlego extra',d:'Ganhe uma vida extra.',ok:s=>s.extras>=1,skin:'madeira'},
+  {id:'desafio',ic:'⚔',t:'Duelo vencido',d:'Bata o tempo de um desafio.',ok:s=>s.chBeat>=1,skin:'ferrugem'},
+  {id:'mestre',ic:'🏔',t:'Chegou ao topo',d:'Alcance o nível Mestre.',ok:s=>s.maxLvl>=3,loco:'preta'},
+  {id:'semerro10',ic:'🎯',t:'Mão firme',d:'Vença 10 mapas sem erro.',ok:s=>s.noErr>=10,skin:'neon'},
+  {id:'mestre2',ic:'⚡',t:'Mestre relâmpago',d:'Vença no Mestre em menos de 2 min.',ok:s=>s.lv[3].bs>0&&s.lv[3].bs<120,loco:'dourada'},
+  {id:'dia7',ic:'📅',t:'Semana nos trilhos',d:'Jogue o mapa do dia 7 dias seguidos.',ok:s=>s.daily.max>=7,skin:'ouro'},
+  {id:'v50',ic:'🏅',t:'Ferroviário',d:'Vença 50 mapas.',ok:s=>statWins(s)>=50},
+];
+const achOf=s=>ACH.filter(a=>a.ok(s)).map(a=>a.id);
+const giftTxt=a=>a.loco?'Locomotiva '+LOCOS[a.loco]:a.skin?'Trilho '+SKINS[a.skin]:'';
+function owned(s){ const ids=achOf(s||statsLoad()), A=ACH.filter(a=>ids.includes(a.id));
+  return {loco:['verde',...A.filter(a=>a.loco).map(a=>a.loco)],skin:['classico',...A.filter(a=>a.skin).map(a=>a.skin)]} }
+function lookLoad(){
+  let l={}; try{ l=JSON.parse(localStorage.getItem(KEY+'-look')||'{}')||{} }catch(e){}
+  const o=owned(); return {loco:o.loco.includes(l.loco)?l.loco:'verde',skin:o.skin.includes(l.skin)?l.skin:'classico'};
+}
+function applyLook(){ const l=lookLoad(); svg.dataset.loco=l.loco; svg.dataset.skin=l.skin; return l }
+function setLook(k,v){ const l=lookLoad(); l[k]=v; try{ localStorage.setItem(KEY+'-look',JSON.stringify(l)) }catch(e){} applyLook(); syncProfile() }
+function achNews(was,s){
+  const news=ACH.filter(a=>!was.includes(a.id)&&a.ok(s)); if(!news.length) return;
+  setTimeout(()=>{ toast(news.map(a=>`${a.ic} Conquista: ${a.t}`+(giftTxt(a)?` · ganhou ${giftTxt(a)}`:'')).join('\n')); play('fanfare') },2200);
+}
+const locoSvg=id=>`<svg class="lk" data-loco="${id}" viewBox="-.45 -.28 .9 .56" aria-hidden="true">${LOCO}</svg>`;
+function skinSvg(id){ const t=trackPaths(E|W); let g=''; for(let x=0;x<2;x++) g+=`<g transform="translate(${x} 0)"><path class="bl" d="${t[0]}"/><path class="sl" d="${t[0]}"/><path class="rl" d="${t[1]}"/><path class="rl" d="${t[2]}"/></g>`;
+  return `<svg class="lk" data-skin="${id}" viewBox="0 0 2 1" aria-hidden="true">${g}</svg>` }
+function pickers(kind,names,art,cur,have){
+  const d=el('div','picks');
+  for(const id of Object.keys(names)){
+    const ok=have.includes(id), a=ACH.find(x=>x[kind]===id), b=el('button','pick');
+    b.type='button'; b.setAttribute('aria-pressed',String(id===cur)); b.disabled=!ok;
+    b.innerHTML=art(id); b.appendChild(el('span','',(ok?'':'🔒 ')+names[id]));
+    if(!ok&&a) b.title='Conquista: '+a.t;
+    b.onclick=()=>{ setLook(kind,id); play('click'); for(const x of d.children) x.setAttribute('aria-pressed',String(x===b)); render() };
+    d.appendChild(b);
+  }
+  return d;
+}
+function openColl(){
+  play('click');
+  const s=statsLoad(), ids=achOf(s), o=owned(s), l=lookLoad(), b=sheet('🏅 Coleção');
+  b.append(el('h3','','Locomotiva'),pickers('loco',LOCOS,locoSvg,l.loco,o.loco),el('h3','','Trilho'),pickers('skin',SKINS,skinSvg,l.skin,o.skin));
+  b.appendChild(el('h3','',`Conquistas ${ids.length}/${ACH.length}`));
+  const ul=el('ul','achs');
+  for(const a of ACH){ const li=el('li',ids.includes(a.id)?'':'off'); const g=giftTxt(a);
+    li.append(el('i','',a.ic),el('b','',a.t),el('span','',a.d+(g?' Ganha: '+g+'.':''))); ul.appendChild(li) }
+  b.appendChild(ul);
+}
+$('coll').onclick=openColl;
+// Perfil público: nome, link de foto e visual escolhido, mais os números que aparecem no card do ranking.
+const PK=KEY+'-photo';
+const myPhoto=()=>{ try{ return localStorage.getItem(PK)||'' }catch(e){ return '' } };
+// '' sem foto, null inválida, senão o link normalizado (o servidor ainda recusa endereços de rede local)
+function photoOk(u){
+  if(!u) return ''; if(u.length>300) return null;
+  try{ const x=new URL(u); return (x.protocol==='https:'||x.protocol==='http:')&&!x.username&&!x.password&&!/\s/.test(u)?x.href:null }catch(e){ return null }
+}
+function avatar(name,photo){
+  const d=el('div','avatar'), nm=(name||'?').trim()||'?'; let h=0;
+  for(const c of nm) h=(h*31+c.codePointAt(0))%360;
+  d.style.setProperty('--hue',h); d.appendChild(el('span','',Array.from(nm)[0].toUpperCase()));
+  const src=photoOk(photo||'');
+  if(src){ const img=new Image(); img.alt=''; img.referrerPolicy='no-referrer'; img.decoding='async'; img.onerror=()=>img.remove(); img.src=src; d.appendChild(img) }
+  return d;
+}
+function myStats(){ const s=statsLoad(); return {games:s.lv.reduce((a,L)=>a+L.p,0),wins:statWins(s),best,maxLvl:s.maxLvl,streak:dailyStreak(s),streakMax:s.daily.max,ach:achOf(s)} }
+let syncT=0;
+function syncProfile(now){
+  clearTimeout(syncT);
+  if(!rkName()) return Promise.resolve({error:'Escolha um nome.'});
+  const go=()=>{ const l=lookLoad(); return api('/api/profile',{id:rkId(),token:rkTok(),name:rkName(),photo:myPhoto(),loco:l.loco,skin:l.skin,stats:myStats()}) };
+  if(now) return go();
+  syncT=setTimeout(go,1500); return Promise.resolve({});
+}
+function field(label,type,val,max,ph){
+  const wrap=el('label','',label), i=el('input'); i.type=type; i.value=val; i.maxLength=max; i.spellcheck=false;
+  if(type==='url'){ i.autocomplete='off'; i.inputMode='url' } else i.autocomplete='nickname';
+  if(ph) i.placeholder=ph; wrap.appendChild(i); return {wrap,input:i};
+}
+function openMe(){
+  play('click');
+  const b=sheet('👤 Seu perfil'), nm=rkName(), l=lookLoad(), head=el('div','pcard'), who=el('div','who');
+  who.append(el('b','',nm||'Sem nome'),el('small','',`Locomotiva ${LOCOS[l.loco]} · Trilho ${SKINS[l.skin]}`));
+  head.append(avatar(nm,myPhoto()),who);
+  const f=el('form','pform'), iN=field('Nome (aparece no ranking)','text',nm,16), iP=field('Link da foto (http ou https, opcional)','url',myPhoto(),300,'https://…/minha-foto.png');
+  const msg=el('p','muted',''), ok=el('button','primary','Salvar perfil'); ok.type='submit'; f.noValidate=true;
+  const prev=()=>{ head.replaceChild(avatar(iN.input.value,iP.input.value.trim()),head.firstChild); who.firstChild.textContent=cleanTxt(iN.input.value,16)||'Sem nome' };
+  iN.input.oninput=prev; iP.input.oninput=prev;
+  f.onsubmit=async e=>{ e.preventDefault();
+    const n=cleanTxt(iN.input.value,16), ph=photoOk(iP.input.value.trim());
+    if(!n){ msg.textContent='Escolha um nome.'; iN.input.focus(); return }
+    if(ph===null){ msg.textContent='O link da foto precisa ser um endereço http:// ou https:// de imagem.'; iP.input.focus(); return }
+    try{ localStorage.setItem(RK+'-name',n); localStorage.setItem(PK,ph) }catch(e){}
+    msg.textContent='Salvando…'; const d=await syncProfile(true);
+    if(d.error){ msg.textContent=d.error; return }
+    msg.textContent='Perfil salvo! Ele aparece quando tocam no seu nome no ranking.'; play('fanfare'); if(best) rankSend(n);
+  };
+  f.append(iN.wrap,iP.wrap,ok,msg);
+  const coll=el('button','','Trocar locomotiva e trilho'); coll.type='button'; coll.onclick=openColl;
+  const card=el('button','','Ver meu card público'); card.type='button'; card.onclick=()=>openProfile(rkId(),{name:rkName()});
+  b.append(head,f,coll,card);
+}
+let profReq=0;
+async function openProfile(id,fb){
+  play('click');
+  const b=sheet('Perfil'), req=++profReq; b.appendChild(el('p','muted','Carregando…'));
+  const p=await api('/api/profile?id='+encodeURIComponent(id));
+  if(req!==profReq||$('sheetmodal').hidden) return;
+  b.textContent='';
+  const head=el('div','pcard'), who=el('div','who');
+  if(p.error){
+    const nm=cleanTxt(fb&&fb.name||'Jogador',16);
+    who.append(el('b','',nm),el('small','',p.status===404?'Ainda não montou o perfil.':'Não deu pra carregar o perfil.'));
+    head.append(avatar(nm,''),who); b.appendChild(head);
+    if(fb&&+fb.score) b.appendChild(tiles([['Pontos no ranking',+fb.score]]));
+    return;
+  }
+  const look=el('div','look'); look.innerHTML=locoSvg(LOCOS[p.loco]?p.loco:'verde')+skinSvg(SKINS[p.skin]?p.skin:'classico');
+  who.append(el('b','',cleanTxt(p.name||'Jogador',16)),look); head.append(avatar(p.name,p.photo),who);
+  const st=p.stats||{}, ach=Array.isArray(st.ach)?st.ach:[], bd=el('div','badges');
+  b.append(head,tiles([['Vitórias',+st.wins||0],['Recorde',+st.best||0],['Nível máximo',LVNAME[st.maxLvl]||LVNAME[0]],['Dias seguidos',`${+st.streak||0} (máx ${+st.streakMax||0})`]]),
+    el('h3','',`Conquistas ${ACH.filter(a=>ach.includes(a.id)).length}/${ACH.length}`),bd);
+  for(const a of ACH){ const on=ach.includes(a.id), sp=el('span',on?'':'off',a.ic); sp.title=a.t+': '+a.d; sp.setAttribute('aria-label',(on?'':'Bloqueada: ')+a.t); bd.appendChild(sp) }
+}
+$('me').onclick=openMe;
+function onEnd(won){
+  if(tut) return;
+  const was=achOf(statsLoad()), s=recordGame(won); achNews(was,s); syncProfile();
+  if(mode==='daily'){
+    try{ localStorage.setItem(DK,JSON.stringify({day:ch.day,done:true,won,score:Math.max(0,run+mapPts),secs:Math.max(1,Math.round(elapsed/1000)),sent:false})) }catch(e){}
+    if(rkName()) setTimeout(dailySend,0);
+  }
+}
+let toastT=0;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{t.hidden=true},3200) }
+async function shareChallenge(){
+  const secs=Math.max(1,Math.round(elapsed/1000)), u=new URL(location.pathname,location.origin), nm=rkName();
+  u.searchParams.set('seed',seed); u.searchParams.set('lvl',lvl+1); u.searchParams.set('t',secs); if(nm) u.searchParams.set('by',nm);
+  const text=`Fiz o mapa nº ${seed} (${LVNAME[lvl]}) do Ramal de Trilhos em ${fmt(secs)}. Bate meu tempo?`;
+  if(navigator.share){ try{ await navigator.share({title:'Ramal de Trilhos',text,url:u.href}); return }catch(e){ if(e&&e.name==='AbortError') return } }
+  try{ await navigator.clipboard.writeText(text+' '+u.href); toast('Link do desafio copiado!') }catch(e){ window.prompt('Copie o link do desafio:',u.href) }
+}
+$('dare').onclick=()=>{ play('click'); shareChallenge() };
+//META-END
 
 let lastTick=performance.now(),tk=0,lastBeep=-1;
 setInterval(()=>{
@@ -1249,6 +1672,7 @@ function start(data){
   let st=data&&data.lvl!==undefined&&data.seed?data:null, seen=false;
   try{ best=+localStorage.getItem(KEY+'-best')||0; muted=!!localStorage.getItem(KEY+'-mute'); autoX=!!localStorage.getItem(KEY+'-autox'); if(!st) st=JSON.parse(localStorage.getItem(KEY)||'null'); seen=!!localStorage.getItem(KEY+'-tut')||!!localStorage.getItem('ramal-v2-tut') }catch(e){}
   sndLabel(); autoxLabel(); sfxFetch();
+  if(metaStart()) return; // link de desafio ou modo especial em andamento
   if(st&&LV[st.lvl]&&st.seed) newGame(st.lvl,st.seed,st);
   else if(!seen) startTutorial();
   else newGame(0);
