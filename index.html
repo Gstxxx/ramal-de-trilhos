@@ -47,45 +47,38 @@
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.35;-webkit-text-size-adjust:100%}
-.app{min-height:100%;max-width:560px;margin:0 auto;padding:12px 16px 16px;display:grid;gap:10px;
-  grid-template-rows:auto auto auto 1fr auto auto;grid-template-areas:"head" "hud" "score" "stage" "lives" "panel"}
-.score{grid-area:score;justify-self:center;text-align:center;background:var(--board);border-radius:10px;padding:6px 26px 8px;position:relative;min-width:min(240px,100%)}
-.score .lab2{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-#pts{font-family:var(--display);font-weight:800;font-size:clamp(46px,13vw,68px);line-height:1;letter-spacing:.03em;font-variant-numeric:tabular-nums;transform-origin:center}
-.lifebar{grid-area:lives;display:flex;justify-content:center}
-#lives{display:flex;gap:12px;align-items:center;min-height:36px}
-.lifebar .heart{width:36px;height:33px;overflow:visible}
+.app{min-height:100%;min-height:100dvh;max-width:560px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px;
+  grid-template-rows:auto auto auto minmax(0,1fr) auto;grid-template-areas:"top" "hud" "wk" "stage" "panel"}
+.topbar{grid-area:top;display:flex;align-items:center;gap:8px;min-width:0}
+.ib{flex:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border-color:var(--line);border-radius:10px}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ttl{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center}
+.ttl h1{display:flex;align-items:center;gap:8px;font-size:26px;line-height:1}
+.mapno{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.score{position:relative}
+#pts{font-family:var(--display);font-weight:800;line-height:1;letter-spacing:.03em;font-variant-numeric:tabular-nums;transform-origin:left center}
+#lives{display:flex;gap:3px;align-items:center;min-height:24px}
+#lives .heart{width:22px;height:20px;overflow:visible}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .heart .ghost{fill:none;stroke:var(--line)}
 .heart .hl,.heart .hr{transform-box:view-box;transform-origin:12px 21px}
 .heart .slash{stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;fill:none;stroke-dasharray:32;stroke-dashoffset:32;opacity:0}
-.lvlbar{flex:1;display:flex;align-items:center;gap:10px;border:2px solid var(--ink);border-radius:8px;padding:4px 10px;min-width:0}
-.lvlbar b{font-family:var(--display);font-weight:800;font-size:18px;letter-spacing:.04em;text-transform:uppercase}
 #lvlpips{display:flex;gap:4px}
-#lvlpips i{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink)}
+#lvlpips:empty{display:none}
+#lvlpips i{width:9px;height:9px;border-radius:50%;border:2px solid var(--ink)}
 #lvlpips i.on{background:var(--go);border-color:var(--go)}
-.lvlbar small{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar{grid-template-columns:1fr 1fr 1fr auto!important}
-.menu{position:relative}
-#menubtn{padding:8px 12px;display:grid;place-items:center;height:100%}
-#menubtn svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
-.menupop{position:absolute;right:0;bottom:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;gap:6px;min-width:170px;padding:8px;background:var(--board);border:2px solid var(--ink);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.menupop button{text-align:left;padding:10px 12px}
-header{grid-area:head;display:flex;flex-direction:column;gap:6px}
-.plate{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}
 h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,9vw,44px);line-height:.9;letter-spacing:.04em;text-transform:uppercase;margin:0}
-.mapno{font-family:var(--display);font-weight:600;font-size:17px;letter-spacing:.06em;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.track-rule{height:12px;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);
-  background:repeating-linear-gradient(90deg,var(--sleeper) 0 4px,transparent 4px 14px)}
 
-.hud{grid-area:hud;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:8px;margin:0}
-.hud div{background:var(--board);border-radius:8px;padding:5px 10px;min-width:0}
-.hud dt{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.hud dd{margin:0;transform-origin:left center;font-family:var(--display);font-weight:800;font-size:24px;line-height:1.05;letter-spacing:.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hud{grid-area:hud;display:flex;align-items:stretch;margin:0;background:var(--board);border-radius:10px;padding:5px 4px}
+.hud>div{flex:1 1 0;min-width:0;padding:0 8px;display:flex;flex-direction:column;justify-content:center}
+.hud>div+div{border-left:1px solid var(--line)}
+.hud>.lifebox{flex:0 0 auto}
+.hud>.score{flex:1.4 1 0}
+.hud dt{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud dd{margin:0;transform-origin:left center;font-family:var(--display);font-weight:800;font-size:22px;line-height:1.05;letter-spacing:.03em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:visible}
 .heart{fill:var(--signal);stroke:var(--signal);stroke-width:2}
 .heart.off{fill:none;stroke:var(--line)}
 #time.low{color:var(--signal)}
-.hud:has(#fuelbox:not([hidden])){grid-template-columns:1fr 1fr 1fr}
-.hud{grid-template-columns:1fr 1fr}
 #pts{display:inline-block}
 .reward{position:fixed;inset:0;z-index:50;pointer-events:none;display:grid;place-items:center;overflow:hidden}
 .rw-flash{position:absolute;inset:0;background:radial-gradient(circle,color-mix(in srgb,var(--go) 45%,transparent) 0,transparent 65%);opacity:0;animation:rwflash 1.6s ease-out forwards}
@@ -102,12 +95,14 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,9vw,44px);lin
 @keyframes ptspark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
 .gain{position:absolute;left:50%;top:40%;font-family:var(--display);font-weight:800;font-size:clamp(34px,10vw,48px);color:var(--go);pointer-events:none;white-space:nowrap;opacity:0;z-index:2;text-shadow:0 2px 0 var(--board)}
 
-.stage{grid-area:stage;position:relative;min-height:max(240px,min(calc(100vw - 32px),528px,calc(100dvh - 430px)))}
+.stage{grid-area:stage;position:relative;min-height:240px}
 #board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:var(--display)}
 #isoboard{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.panel{grid-area:panel;display:flex;flex-direction:column;gap:10px}
-.slot{min-height:98px;display:grid}
-.slot>.coach,.slot>.end{height:auto;min-height:98px}
+.panel{grid-area:panel;display:flex;flex-direction:column;gap:8px}
+.slot{display:grid}
+.slot>.coach{height:auto;min-height:calc(2.7em + 14px)}
+.slot>.end{height:auto;max-height:calc(100dvh - 24px)}
+.slot>.end>div:first-child{flex:none}
 .end{flex-wrap:wrap;padding:12px 14px}
 .end>div:first-child{flex:1 1 200px;min-width:0}
 .end strong{font-size:clamp(20px,5.5vw,26px)}
@@ -145,8 +140,10 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,9vw,44px);lin
 #rankform input{flex:1;min-width:0;font:600 16px var(--body);color:var(--ink);background:var(--tile);border:2px solid var(--line);border-radius:8px;padding:9px 10px}
 #rankform input:focus{outline:none;border-color:var(--draw)}
 .coach,.end{height:100%;border-radius:4px 8px 8px 4px;padding:9px 12px;overflow-y:auto}
-.coach{background:var(--board);border-left:5px solid var(--lamp)}
-.coach p{margin:0;font-size:14px}
+.coach{display:flex;align-items:center;padding:7px 12px;font-size:13.5px;background:var(--board);border-left:5px solid var(--lamp);transition:border-color .2s}
+.coach p{margin:0;font-size:inherit}
+.coach.note{border-left-color:var(--draw)}
+.coach.tut{font-size:14px;padding:9px 12px}
 .coach b{font-family:var(--display);font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:6px}
 .end{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--on-solid);background:var(--go);border-radius:8px}
 .end.lose{background:var(--signal)}
@@ -155,17 +152,16 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,9vw,44px);lin
 .endbtns{display:flex;flex-direction:column;gap:6px;flex:none}
 .end button{border-color:var(--on-solid);color:var(--on-solid);padding:7px 10px;font-size:14px;white-space:nowrap}
 
-.bar{display:grid;grid-template-columns:1fr 1fr auto 1fr;gap:6px}
-.bar button{font-size:14px;padding:10px 4px;white-space:nowrap}
-#snd{padding:10px 9px}
-#snd[aria-pressed="false"],#autox[aria-pressed="false"]{color:var(--muted);border-color:var(--line)}
+.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.bar button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 5px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bar span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#gear{border-color:var(--line)}
 button{font:600 15px var(--body);color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:8px;padding:10px 6px;cursor:pointer}
 button:active{transform:translateY(1px)}
 button:focus-visible{outline:3px solid var(--draw);outline-offset:2px}
 button.primary{background:var(--ink);color:var(--bg)}
 button:disabled{opacity:.4;cursor:default}
-.sizes{display:flex;align-items:center;gap:10px}
-.sizes .lab{font-weight:600}
 .seg{display:flex;flex:1;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
 .seg label{position:relative;display:block;flex:1;text-align:center}
 .seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
@@ -174,12 +170,14 @@ button:disabled{opacity:.4;cursor:default}
 .seg input:checked+span{background:var(--ink);color:var(--bg)}
 .seg input:focus-visible+span{outline:3px solid var(--draw);outline-offset:-3px}
 
-@media (min-width:600px) and (min-aspect-ratio:11/10){
-  .app{max-width:1180px;padding:16px 24px;column-gap:24px;grid-template-columns:minmax(0,1fr) minmax(280px,340px);
-    grid-template-rows:auto auto 1fr auto;grid-template-areas:"score head" "stage hud" "stage panel" "lives panel"}
-  .stage{min-height:max(240px,min(calc(100dvh - 200px),calc(100vw - 390px)))}
+/* paisagem baixa (celular deitado, notebook): malha à esquerda, painel à direita */
+@media (min-width:600px) and (min-aspect-ratio:11/10) and (max-height:760px){
+  .app{max-width:1180px;height:100dvh;padding:12px 24px;column-gap:24px;grid-template-columns:minmax(0,1fr) minmax(280px,340px);
+    grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"stage top" "stage hud" "stage wk" "stage panel"}
+  .stage{min-height:0}
+  .panel{justify-content:flex-end}
 }
-@media (max-width:350px){.hud{grid-template-columns:1fr 1fr}.sizes .lab{display:none}}
+@media (max-width:350px){.hud dd{font-size:19px}.hud>div{padding:0 5px}}
 
 #board .bg{fill:var(--board)}
 #board .tile{fill:var(--tile)}
@@ -316,9 +314,8 @@ button:disabled{opacity:.4;cursor:default}
 .tabs button+button{border-left:2px solid var(--ink)}
 .tabs button.on{background:var(--ink);color:var(--bg)}
 #ranklist li{grid-template-columns:34px 1fr auto auto}
-.lifebar .heart.gold{fill:var(--lamp);stroke:var(--lamp)}
+#lives .heart.gold{fill:var(--lamp);stroke:var(--lamp)}
 #ranklist .tm{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
-.menupop{max-height:min(70dvh,520px);overflow-y:auto}
 .sheetbody{display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto}
 .sheet h3{margin:4px 0 0;font-family:var(--display);font-weight:800;font-size:18px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .sheet .muted{margin:0;color:var(--muted);font-size:13px;text-align:center}
@@ -387,17 +384,12 @@ button:disabled{opacity:.4;cursor:default}
 .pform input{min-width:0;font:600 16px var(--body);color:var(--ink);background:var(--tile);border:2px solid var(--line);border-radius:8px;padding:9px 10px}
 .pform input:focus{outline:none;border-color:var(--draw)}
 /* semanal (R$ virtuais) */
-.hud{display:flex}
-.hud>div{flex:1 1 0}
-.hud:has(#stakebox:not([hidden])) div{padding:5px 8px}
-.hud:has(#stakebox:not([hidden])) dd{font-size:21px}
-.score.wk{min-width:min(280px,100%);padding-bottom:6px}
-.score.wk #pts{font-size:clamp(40px,11.5vw,60px)}
-.wkbar{display:block;height:6px;margin:5px 0 3px;border-radius:3px;background:var(--tile);overflow:hidden}
+.wkline{grid-area:wk;display:flex;align-items:center;gap:8px;margin-top:-3px}
+.wkbar{flex:0 0 28%;display:block;height:6px;border-radius:3px;background:var(--board);overflow:hidden}
 .wkbar i{display:block;height:100%;width:0;background:var(--go);transition:width .3s ease-out}
-.wksub{display:block;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wksub{flex:1;min-width:0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .score.cut #pts{color:var(--signal)}
-@media (prefers-reduced-motion:no-preference){.score.cut #pts{animation:wkcut .6s}.score.cut .wksub{animation:hshake .3s 2}}
+@media (prefers-reduced-motion:no-preference){.score.cut #pts{animation:wkcut .6s}#play:has(.score.cut) .wksub{animation:hshake .3s 2}}
 @keyframes wkcut{25%{transform:scale(.88) translateX(-5px)}55%{transform:scale(.95) translateX(5px)}}
 .wkfake{margin:0;padding:8px 10px;border-left:4px solid var(--lamp);border-radius:4px 8px 8px 4px;background:var(--tile);font-size:13px}
 .opts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
@@ -412,67 +404,143 @@ button:disabled{opacity:.4;cursor:default}
 .wkbox{display:flex;flex-direction:column;gap:12px}
 #end.wk #endrank{order:1}
 #end.wk #again{order:2}
+#endhome{order:3}
 .wkbox label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600;color:var(--muted)}
 .wkbox input{min-width:0;font:600 16px var(--body);color:var(--ink);background:var(--tile);border:2px solid var(--line);border-radius:8px;padding:9px 10px}
 .wkbox input:focus{outline:none;border-color:var(--draw)}
 #ranklist li.gap{background:none;padding:0;justify-content:center;color:var(--muted);display:block;text-align:center}
 </style>
+<style id="hub-css">
+/* tela inicial (hub) e ajustes */
+.hub,.app{outline:none}
+.hub{max-width:560px;min-height:100%;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.hubhead{display:flex;flex-direction:column;gap:2px}
+.logo{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px;font-size:clamp(54px,17vw,80px);line-height:.85}
+.logo small{font-weight:600;font-size:.34em;letter-spacing:.1em;color:var(--muted)}
+.hubrail{display:block;width:100%;height:auto;overflow:visible}
+.lk .coal{fill:var(--tunnel)}
+.hubtrain{animation:hubrun 12s linear infinite}
+@keyframes hubrun{from{transform:translateX(-.5px)}to{transform:translateX(12px)}}
+@media (prefers-reduced-motion:reduce){.hubtrain{animation:none;transform:translateX(7px)}}
+.hub button{text-align:left}
+.pchip{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px;border-color:var(--line);border-radius:12px;background:var(--board)}
+.pchip .avatar{width:44px;height:44px;font-size:21px;border-width:2px}
+.pwho{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pwho b,.pwho small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pwho b{font-family:var(--display);font-weight:800;font-size:22px;line-height:1;letter-spacing:.04em}
+.pwho small{font-size:13px;font-weight:500;color:var(--muted)}
+.chev{font-size:26px;line-height:1;color:var(--muted)}
+.playcard{display:flex;flex-direction:column;border-radius:16px;background:var(--go);color:var(--on-solid);box-shadow:0 5px 0 var(--go2);overflow:hidden}
+.hplay{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"k g" "t g" "p g" "s g";align-items:center;gap:2px 12px;width:100%;padding:16px 16px 16px 18px;border:0;border-radius:0;background:none;color:inherit}
+.hplay .hk{grid-area:k;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;opacity:.92}
+.hplay b{grid-area:t;font-family:var(--display);font-weight:800;font-size:clamp(42px,12.5vw,56px);line-height:.95;letter-spacing:.03em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hpips{grid-area:p;display:flex;align-items:center;gap:5px;margin:3px 0 1px;font-size:12px;font-weight:600}
+.hpips i{width:11px;height:11px;border-radius:50%;border:2px solid currentColor}
+.hpips i.on{background:currentColor}
+.hpips span{margin-left:4px;opacity:.92}
+.hplay small{grid-area:s;font-size:14px;font-weight:500;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hplay .go{grid-area:g;width:62px;height:62px}
+.hplay .go circle{fill:var(--on-solid)}
+.hplay .go path{fill:var(--go)}
+.halt{border:0;border-top:2px solid color-mix(in srgb,var(--on-solid) 25%,transparent);border-radius:0;padding:10px 18px;font-size:14px;color:inherit;background:color-mix(in srgb,var(--go2) 45%,transparent)}
+.hgrid{display:grid;gap:10px}
+.hgrid.two{grid-template-columns:1fr 1fr}
+.hgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:12px;border-color:var(--line);border-radius:12px;background:var(--board)}
+.hcard:hover,.pchip:hover{border-color:var(--ink)}
+.hcard i{font-style:normal;font-size:24px;line-height:1.1}
+.hcard b{margin-top:4px;font-family:var(--display);font-weight:800;font-size:22px;line-height:1;letter-spacing:.04em;text-transform:uppercase}
+.hcard small{font-size:12.5px;font-weight:500;line-height:1.25;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hcard.daily{border-left:6px solid var(--lamp)}
+.hcard.week{border-left:6px solid var(--go)}
+.hdot{position:absolute;top:10px;right:10px;width:10px;height:10px;border-radius:50%;background:var(--signal)}
+.three .hcard{align-items:center;padding:10px 4px 9px}
+.hub .three .hcard{text-align:center}
+.three .hcard b{font-size:16px;letter-spacing:.02em}
+.three .hcard small{font-size:11.5px}
+@media (min-height:760px){.hub{gap:14px;padding-top:calc(24px + env(safe-area-inset-top))}.hplay{padding:22px 18px 22px 20px}.two .hcard{padding:16px 14px}.three .hcard{padding:16px 4px 14px}.hcard i{font-size:28px}}
+@media (max-height:700px){.hub{gap:9px}.hplay{padding:12px 14px 12px 16px}.logo{font-size:clamp(46px,14vw,64px)}}
+/* ajustes */
+.setlist{display:flex;flex-direction:column;gap:8px}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;text-align:left;border-color:var(--line)}
+.tog span{display:flex;flex-direction:column;font-size:16px}
+.tog small{font-size:12px;font-weight:500;color:var(--muted)}
+.tog i{flex:none;position:relative;width:46px;height:28px;border-radius:14px;background:var(--line);transition:background .15s}
+.tog i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--board);transition:transform .15s}
+.tog[aria-pressed="true"] i{background:var(--go)}
+.tog[aria-pressed="true"] i::after{transform:translateX(18px)}
+.visrow{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:2px solid var(--line);border-radius:8px;font-weight:600}
+.seg2{display:flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg2 button{flex:1;border:0;border-radius:0;padding:8px 4px}
+.seg2 button+button{border-left:2px solid var(--ink)}
+.seg2 button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.setmore{display:flex;flex-direction:column;gap:8px}
+.setmore:empty{display:none}
+.rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:14px}
+</style>
 </head>
 <body>
-<main class="app">
-  <header>
-    <div class="plate">
-      <h1>Ramal</h1>
-      <span class="mapno" id="mapno">Tutorial</span>
-    </div>
-    <div class="track-rule" aria-hidden="true"></div>
+<section class="hub" id="hub" tabindex="-1" aria-labelledby="hubtitle" hidden>
+  <header class="hubhead">
+    <h1 class="logo" id="hubtitle">Ramal <small>de Trilhos</small></h1>
+    <svg class="hubrail lk" id="hubrail" viewBox="0 -.15 10 1.3" aria-hidden="true"></svg>
+  </header>
+  <button type="button" class="pchip" id="hubme"><span class="pav" id="hubav"></span><span class="pwho"><b id="hubname"></b><small id="hubsub"></small></span><span class="chev" aria-hidden="true">›</span></button>
+  <div class="playcard" id="hubplaycard">
+    <button type="button" class="hplay" id="hubplay">
+      <span class="hk" id="hubkick">Jogar</span>
+      <b id="hubttl">Fácil</b>
+      <span class="hpips" id="hubpips"></span>
+      <small id="hubpsub"></small>
+      <svg class="go" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23"/><path d="M19 14.5v19l15-9.5z"/></svg>
+    </button>
+    <button type="button" class="halt" id="hubalt" hidden></button>
+  </div>
+  <div class="hgrid two">
+    <button type="button" class="hcard daily" id="hubdaily"><i aria-hidden="true">📅</i><b>Mapa do dia</b><small id="hubdailysub"></small><span class="hdot" id="hubdailydot" hidden></span></button>
+    <button type="button" class="hcard week" id="hubweek"><i aria-hidden="true">💰</i><b>Semanal R$</b><small id="hubweeksub"></small></button>
+  </div>
+  <div class="hgrid three">
+    <button type="button" class="hcard" id="hubtut"><i aria-hidden="true">🎓</i><b>Tutorial</b><small id="hubtutsub"></small></button>
+    <button type="button" class="hcard" id="hubrank"><i aria-hidden="true">🏆</i><b>Ranking</b><small id="hubranksub"></small></button>
+    <button type="button" class="hcard" id="hubcoll"><i aria-hidden="true">🏅</i><b>Coleção</b><small id="hubcollsub"></small></button>
+    <button type="button" class="hcard" id="hubstats"><i aria-hidden="true">📊</i><b>Estatísticas</b><small id="hubstatssub"></small></button>
+    <button type="button" class="hcard" id="hubprof"><i aria-hidden="true">👤</i><b>Perfil</b><small id="hubprofsub"></small></button>
+    <button type="button" class="hcard" id="hubset"><i aria-hidden="true">⚙</i><b>Ajustes</b><small id="hubsetsub"></small></button>
+  </div>
+</section>
+<main class="app" id="play" tabindex="-1">
+  <header class="topbar">
+    <button type="button" class="ib" id="back" aria-label="Voltar ao início (a partida fica guardada)" title="Início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="ttl"><h1><span id="lvlname">Fácil</span><span id="lvlpips" aria-hidden="true"></span></h1><span class="mapno" id="mapno"></span></div>
+    <button type="button" class="ib" id="info" aria-label="Regras deste mapa" title="Regras"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.4v.2"/></svg></button>
   </header>
 
-  <dl class="hud">
+  <dl class="hud" id="hud">
+    <div class="lifebox"><dt class="sr">Vidas</dt><dd><span id="lives" role="img" aria-label="3 vidas"></span></dd></div>
     <div class="timebox"><dt>Tempo</dt><dd id="time">0:00</dd></div>
-    <div><dt id="bestlab">Recorde</dt><dd id="best">0</dd></div>
+    <div class="score"><dt id="ptslab">Pontos</dt><dd><span id="pts">0</span></dd></div>
     <div id="stakebox" hidden><dt>Aposta</dt><dd id="stake"></dd></div>
     <div id="fuelbox" hidden><dt>Tanque</dt><dd id="fuel"></dd></div>
   </dl>
-
-  <div class="score"><span class="lab2" id="ptslab">Pontos</span><span id="pts">0</span><span class="wkbar" id="wkbar" hidden><i id="wkfill"></i></span><small class="wksub" id="wksub" hidden></small></div>
+  <div class="wkline" id="wkline" hidden><span class="wkbar"><i id="wkfill"></i></span><small class="wksub" id="wksub"></small></div>
 
   <div class="stage"><svg id="board" role="img" aria-label="Malha do quebra-cabeça de trilhos"></svg><canvas id="isoboard" role="img" aria-label="Malha do quebra-cabeça de trilhos em perspectiva isométrica" hidden></canvas></div>
-  <div class="lifebar"><div id="lives" role="img" aria-label="3 vidas"></div></div>
 
   <div class="panel">
     <div class="slot">
       <div class="coach" id="coachbox"><p id="coach" aria-live="polite"></p></div>
       <div class="end" id="end" role="status" hidden>
         <div><strong id="endtitle"></strong><p id="enddetail"></p></div>
-        <div class="endbtns"><button type="button" id="again">Tentar de novo</button><button type="button" id="next">Próximo mapa</button><button type="button" id="endrank" hidden>Ver ranking</button><button type="button" id="dare" hidden>⚔ Desafiar</button></div>
+        <div class="endbtns"><button type="button" id="again">Tentar de novo</button><button type="button" id="next">Próximo mapa</button><button type="button" id="endrank" hidden>Ver ranking</button><button type="button" id="dare" hidden>⚔ Desafiar</button><button type="button" id="endhome">⌂ Início</button></div>
       </div>
     </div>
-    <div class="bar">
-      <button type="button" id="hint">Dica</button>
-      <button type="button" id="check" aria-label="Checar: destaca linhas e colunas que já não fecham" title="Destaca em vermelho linhas e colunas que já não fecham com suas marcações">Checar</button>
-      <button type="button" id="undo" aria-label="Desfazer marcação (Ctrl+Z)" title="Desfaz ✕ e trilhos anotados (Ctrl+Z). Trilhos assentados ficam." disabled>↶ Desfazer</button>
-      <div class="menu">
-        <button type="button" id="menubtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-        <div class="menupop" id="menupop" hidden>
-          <button type="button" id="rank">🏆 Ranking</button>
-          <button type="button" id="daily">📅 Mapa do dia</button>
-          <button type="button" id="weekbtn" title="Competição da semana com R$ virtuais (dinheiro de mentira)">💰 Semanal R$</button>
-          <button type="button" id="stats">📊 Estatísticas</button>
-          <button type="button" id="coll">🏅 Coleção</button>
-          <button type="button" id="me">👤 Perfil</button>
-          <button type="button" id="how">Como jogar</button>
-          <button type="button" id="snd" aria-pressed="true">Som ✓</button>
-          <button type="button" id="autox" aria-pressed="false" title="Marca ✕ nas casas livres quando a linha ou coluna fica completa">Auto-✕</button>
-          <button type="button" id="vis" aria-pressed="false" title="Troca o desenho da malha entre o plano clássico e a maquete isométrica">Visual: clássico</button>
-          <button type="button" id="new" class="primary">Novo mapa</button>
-        </div>
-      </div>
-    </div>
-    <div class="sizes" role="radiogroup" aria-label="Nível">
-      <span class="lab" aria-hidden="true">Nível</span>
-      <div class="lvlbar"><b id="lvlname">Fácil</b><span id="lvlpips"></span><small id="lvlnext"></small></div>
-    </div>
+    <nav class="bar" aria-label="Ações do mapa">
+      <button type="button" id="hint" aria-label="Dica"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span id="hintlab">Dica</span></button>
+      <button type="button" id="check" aria-label="Checar: destaca linhas e colunas que já não fecham" title="Destaca em vermelho linhas e colunas que já não fecham com suas marcações"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12.5l3 3 5-6.5"/></svg><span>Checar</span></button>
+      <button type="button" id="undo" aria-label="Desfazer marcação (Ctrl+Z)" title="Desfaz ✕ e trilhos anotados (Ctrl+Z). Trilhos assentados ficam." disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Desfazer</span></button>
+      <button type="button" id="gear" aria-label="Ajustes rápidos: som, auto-✕ e visual" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span>Ajustes</span></button>
+    </nav>
   </div>
 </main>
 <div class="modal" id="rankmodal" hidden role="dialog" aria-modal="true" aria-labelledby="ranktitle">
@@ -492,6 +560,18 @@ button:disabled{opacity:.4;cursor:default}
     <h2 id="sheettitle"></h2>
     <div class="sheetbody" id="sheetbody"></div>
     <button type="button" id="sheetclose">Fechar</button>
+  </div>
+</div>
+<div class="modal" id="setmodal" hidden role="dialog" aria-modal="true" aria-labelledby="settitle">
+  <div class="sheet">
+    <h2 id="settitle">⚙ Ajustes</h2>
+    <div class="setlist">
+      <button type="button" class="tog" id="snd" aria-pressed="true"><span>Som<small>Trilhos, apito e efeitos</small></span><i aria-hidden="true"></i></button>
+      <button type="button" class="tog" id="autox" aria-pressed="false"><span>Auto-✕<small>Marca ✕ nas casas livres quando a linha ou coluna fecha</small></span><i aria-hidden="true"></i></button>
+      <div class="visrow"><span id="vislab">Visual da malha</span><div class="seg2" role="group" aria-labelledby="vislab"><button type="button" id="vis-c" aria-pressed="true">Clássico</button><button type="button" id="vis-i" aria-pressed="false">Isométrico</button></div></div>
+    </div>
+    <div class="setmore" id="setmore"></div>
+    <button type="button" id="setclose">Fechar</button>
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -664,7 +744,7 @@ function lvlUI(){
   $('lvlname').textContent=tut?'Tutorial':LVNAME[lvl];
   let h=''; if(!tut&&lvl<TOP&&mode==='run') for(let k=0;k<WINS_UP;k++) h+=`<i class="${k<lvlWins?'on':''}"></i>`;
   $('lvlpips').innerHTML=h;
-  $('lvlnext').textContent=tut?'':mode!=='run'?modeNext():lvl>=TOP?'nível máximo':levelUp()?'subindo!':`${WINS_UP-Math.min(lvlWins,WINS_UP)} vitória${WINS_UP-lvlWins===1?'':'s'} pra ${LVNAME[lvl+1]}`;
+  $('lvlpips').title=tut||mode!=='run'?'':lvl>=TOP?'nível máximo':levelUp()?'subindo!':`${WINS_UP-Math.min(lvlWins,WINS_UP)} vitória${WINS_UP-lvlWins===1?'':'s'} pra ${LVNAME[lvl+1]}`;
 }
 function fresh(level,sameSeed){ if(mode!=='run') return exitMode(); if(lost){ run=0; level=0; lvlWins=0; extra=0; streak=0; sameSeed=false } newGame(level,sameSeed?seed:0) }
 function startTutorial(k){
@@ -674,7 +754,14 @@ function startTutorial(k){
   $('mapno').textContent=`Lição ${k+1}/${TUT.length} · ${L.name}`;
   after(false);
 }
-function endTutorial(){ try{localStorage.setItem(KEY+'-tut','1')}catch(e){} newGame(0) }
+// fim (ou pulo) do tutorial: volta à partida guardada, se houver; senão começa no Fácil
+function savedRun(){ try{ const st=JSON.parse(localStorage.getItem(KEY)||'null'); return st&&LV[st.lvl]&&st.seed?st:null }catch(e){ return null } }
+function endTutorial(){
+  try{localStorage.setItem(KEY+'-tut','1')}catch(e){}
+  const st=savedRun();
+  if(st&&!st.lost) return newGame(st.lvl,st.seed,st);
+  run=0; lvlWins=0; extra=0; streak=0; newGame(0);
+}
 
 let counting=false;
 function showGain(g){
@@ -807,26 +894,49 @@ const segDone=cells=>cells.every((c,k)=>!k||linked(cells[k-1],c));
 
 const OBNAME={[RIO]:'um rio',[MONTE]:'uma montanha',[CASA]:'uma casa'};
 // regras extras que aparecem neste mapa
-function rulesText(){
-  const has=k=>P.cell.some(v=>k(v)), r=[];
-  if(P.lines.length>1) r.push('Duas linhas: cada locomotiva vai ao túnel da sua cor, e as placas contam os trilhos das duas.');
+function rulesText(){ return rulesList().join(' ') }
+function rulesList(all){
+  const has=k=>all||P.cell.some(v=>k(v)), r=[];
+  if(all||P.lines.length>1) r.push('Duas linhas: cada locomotiva vai ao túnel da sua cor, e as placas contam os trilhos das duas.');
   if(has(isObs)) r.push('Rio, montanha e casa bloqueiam: ali nunca vai trilho.');
   if(has(k=>k===EST)) r.push('Casa com bandeira amarela é estação: o trem tem que passar por ela.');
   if(has(k=>k===PONTE)) r.push('Ponte (selo =) leva trilho reto.');
   if(has(k=>k===CURVA)) r.push('Selo de curva leva trilho em curva.');
   if(has(k=>k===CRUZ)) r.push('No ✚ tracejado o caminho se cruza: passa reto duas vezes, e a casa conta 2 nas placas.');
-  if(P.K) r.push(`Bomba vermelha é posto: o trem anda no máximo ${P.K} casas seguidas sem passar por um.`);
-  if(P.rv.some(v=>v>=0)||P.cv.some(v=>v>=0)) r.push('Placa com dois números: embaixo, as curvas que a linha ou coluna tem.');
-  if(P.hr.some(v=>v)||P.hc.some(v=>v)) r.push('Placa com ? esconde quantos trilhos a linha ou coluna tem.');
-  return r.join(' ');
+  if(all||P.K) r.push(`Bomba vermelha é posto: o trem anda no máximo ${all?'algumas':P.K} casas seguidas sem passar por um.`);
+  if(all||P.rv.some(v=>v>=0)||P.cv.some(v=>v>=0)) r.push('Placa com dois números: embaixo, as curvas que a linha ou coluna tem.');
+  if(all||P.hr.some(v=>v)||P.hc.some(v=>v)) r.push('Placa com ? esconde quantos trilhos a linha ou coluna tem.');
+  return r;
 }
+const RULES=['Arraste o dedo a partir das pontas que piscam, saindo da locomotiva, até o túnel.',
+  'Cada placa mostra trilhos colocados / necessários na linha ou coluna. Toque nela para ver a conta.',
+  'Um toque numa casa marca ✕ (ali não vai trilho); dois toques seguidos anotam um trilho.',
+  'Errar um trecho custa uma vida. São 3 por mapa, e o relógio corre desde o primeiro trilho.',
+  'Dica assenta a próxima peça certa e custa pontos. Checar aponta linhas e colunas que já não fecham. Desfazer volta ✕ e anotações.',
+  'Cada trecho vale 100 × o nível, e vencer soma bônus de tempo, vidas e sem erros. 3 vitórias num nível sobem para o próximo; 3 seguidas dão uma vida extra.'];
+// regras em folha: na tela inicial, todas as peças; no jogo, as do mapa atual primeiro
+function openRules(inPlay){
+  play('click');
+  const b=sheet(inPlay?'ⓘ Este mapa':'Como jogar'), list=(h,items)=>{ if(!items.length) return; const ul=el('ul','rules'); for(const t of items) ul.appendChild(el('li','',t)); b.append(el('h3','',h),ul) };
+  if(inPlay&&!tut){
+    if(mode==='week'&&ch) b.appendChild(el('p','wkfake',`Aposta de ${brl(ch.stake)} (R$ virtuais) no ${LVNAME[lvl]}: o prêmio cai com o relógio e a cada erro; sem dicas.`));
+    if(mode==='run') b.appendChild(el('p','muted',lvl>=TOP?'Nível máximo.':levelUp()?'Subindo de nível!':`${WINS_UP-Math.min(lvlWins,WINS_UP)} vitória${WINS_UP-lvlWins===1?'':'s'} pra ${LVNAME[lvl+1]}.`));
+    else b.appendChild(el('p','muted',mapLabel()+' · '+modeNext()));
+    list('Neste mapa',rulesList());
+  }
+  list('Básico',RULES);
+  if(!inPlay) list('Peças especiais',rulesList(true));
+  if(inPlay&&mode==='week'&&ch) b.appendChild(weekRules());
+  if(!tut){ const t=el('button','','🎓 Fazer o tutorial'); t.type='button'; t.onclick=()=>{ $('sheetmodal').hidden=true; if(mode!=='run'&&!exitMode()) return; startTutorial(); setScreen('play') }; b.appendChild(t) }
+}
+// orientador de uma linha: o passo do tutorial (inteiro), um aviso recente, ou uma dica curta; as regras completas ficam no ⓘ
 function coachText(c){
   if(note) return note;
   if(tut) return TS()[tut.step].t;
-  if(mode==='week'&&ch) return `Aposta de ${brl(ch.stake)} (R$ virtuais) no ${LVNAME[lvl]}: termine pra levar ${brl(weekProj())}. O prêmio cai com o relógio e a cada erro; sem dicas. Faltam ${P.total-c.placed} casas com trilho.`+(scored.size?'':' '+rulesText());
-  // depois do Fácil o básico já é conhecido: o orientador abre com as regras extras do mapa
-  if(!started) return ((lvl?'Arraste das pontas que piscam até o túnel; toque numa placa para ver a conta. ':'Arraste o dedo a partir das pontas que piscam até o túnel. Cada placa mostra trilhos colocados / necessários na linha ou coluna; toque nela para ver. Um toque numa casa marca ✕, dois toques anotam trilho. Errar um trecho custa uma vida. ')+rulesText()).trim();
-  return `Faltam ${P.total-c.placed} casas com trilho. Placa verde quer dizer linha ou coluna completa, e o ✕ claro mostra onde não cabe mais.`;
+  const left=P.total-c.placed, more=rulesList().length?' Este mapa tem regras extras: toque em ⓘ.':'';
+  if(mode==='week'&&ch) return `Faltam ${left} casas com trilho. Sem dicas no semanal.`+(scored.size?'':more);
+  if(!started) return (lvl?'Arraste das pontas que piscam até o túnel.'+more:'Arraste das pontas que piscam até o túnel. Toque numa placa para ver a conta.');
+  return `Faltam ${left} casas com trilho.`;
 }
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 let goneUntil=0;
@@ -846,6 +956,7 @@ function hud(){
     if(lives<prevLives&&!tut){ goneUntil=performance.now()+1100; try{ navigator.vibrate&&navigator.vibrate([60,40,160]) }catch(e){} }
     le.innerHTML=tut?'':h; le.dataset.v=lives+'/'+prevLives+'/'+extra; le.dataset.l=lives }
   $('fuelbox').hidden=!P.K; $('fuel').textContent=P.K+' casas';
+  $('lives').closest('.lifebox').hidden=!!tut;
   if(tut){ $('lives').innerHTML=''; $('lives').dataset.v=''; $('time').textContent='–'; $('time').className='' }
   else{
     const left=Math.max(0,Math.ceil(LV[lvl].t-elapsed/1000));
@@ -854,7 +965,7 @@ function hud(){
   }
   if(weekChrome(mode==='week'&&!!ch&&!tut)) return weekHud();
   const pe=$('pts'), was=+pe.textContent||0; if(!counting) pe.textContent=run+mapPts;
-  if(!counting&&run+mapPts>was){ pe.classList.remove('bump'); void pe.offsetWidth; pe.classList.add('bump') } $('best').textContent=Math.max(best,run+mapPts);
+  if(!counting&&run+mapPts>was){ pe.classList.remove('bump'); void pe.offsetWidth; pe.classList.add('bump') }
 }
 
 function after(animate){
@@ -866,7 +977,7 @@ function after(animate){
   if(tut){const T=TS(); let s=0; while(s<T.length&&segDone(T[s].cells)) s++; tut.step=Math.min(s,T.length-1)}
   render(); hud(); lvlUI(); prevLives=lives; save();
   const end=$('end'); end.hidden=!ended(); $('coachbox').hidden=ended(); end.classList.toggle('lose',!!lost);
-  if(solved&&tut){ const last=tut.lesson>=TUT.length-1; $('endtitle').textContent=last?'Você entendeu':`Lição ${tut.lesson+1} de ${TUT.length}`; $('enddetail').textContent=last?'Agora valem vidas, tempo e pontos.':`Próxima: ${TUT[tut.lesson+1].name}.`; $('next').textContent=last?'Jogar o nível Fácil':'Próxima lição'; $('again').hidden=true; $('endrank').hidden=true }
+  if(solved&&tut){ const last=tut.lesson>=TUT.length-1; $('endtitle').textContent=last?'Você entendeu':`Lição ${tut.lesson+1} de ${TUT.length}`; $('enddetail').textContent=last?'Agora valem vidas, tempo e pontos.':`Próxima: ${TUT[tut.lesson+1].name}.`; $('next').textContent=last?(savedRun()&&!savedRun().lost?'Voltar à partida':'Jogar o nível Fácil'):'Próxima lição'; $('again').hidden=true; $('endrank').hidden=true }
   else if(solved){
     const w=winInfo||{gain:0,tb:0,lb:0,pb:0,stars:1};
     $('endtitle').textContent='Linha concluída '+'★'.repeat(w.stars)+'☆'.repeat(3-w.stars);
@@ -879,12 +990,13 @@ function after(animate){
     $('next').textContent='Recomeçar do Fácil'; $('again').hidden=true; $('endrank').hidden=false;
   }
   metaAfter();
-  $('how').textContent=tut?'Pular tutorial':'Como jogar';
-  $('hint').textContent=tut?'Dica':mode==='week'?'Sem dica':`Dica −${25*mult()}`;
+  $('hintlab').textContent=tut?'Dica':mode==='week'?'Sem dica':`Dica −${25*mult()}`;
+  $('hint').setAttribute('aria-label',tut?'Dica: assenta a próxima peça':mode==='week'?'Sem dicas no semanal':`Dica: assenta a próxima peça e custa ${25*mult()} pontos`);
   $('hint').disabled=ended()||mode==='week';
   $('undo').disabled=ended()||!undoStack.length;
   $('check').disabled=ended();
   if(winAnim) runTrain(); else if(justWon) play('arrive');
+  if(screen==='hub') hubUI();
 }
 
 const O=.13;
@@ -1001,8 +1113,13 @@ function render(){
   prevPm=pm.slice(); prevOk=ok;
   coachUI(c);
 }
+// avisos (erro, checagem, conta da placa) somem sozinhos depois de alguns segundos
+let noteT=0;
 function coachUI(c){
   const el=$('coach'); el.textContent='';
+  $('coachbox').classList.toggle('tut',!!tut); $('coachbox').classList.toggle('note',!!note);
+  clearTimeout(noteT);
+  if(note){ const nt=note; noteT=setTimeout(()=>{ if(note===nt&&!ended()){ note=''; if(screen==='play') render() } },5000) }
   if(tut){const b=document.createElement('b'); b.textContent=`Passo ${tut.step+1}/${TS().length}`; el.appendChild(b)}
   el.appendChild(document.createTextNode(coachText(c)));
 }
@@ -1024,7 +1141,7 @@ function renderIso(){
 }
 function visApply(){
   const on=isoOn(); svg.toggleAttribute('hidden',on); isoCv.toggleAttribute('hidden',!on); if(window.ISO) ISO.setActive(on);
-  $('vis').textContent='Visual: '+(isoLook?'isométrico':'clássico'); $('vis').setAttribute('aria-pressed',String(isoLook));
+  $('vis-c').setAttribute('aria-pressed',String(!isoLook)); $('vis-i').setAttribute('aria-pressed',String(isoLook));
 }
 if(window.ISO) ISO.attach({host:svg.parentNode,canvas:isoCv,styleEl:svg});
 
@@ -1189,14 +1306,15 @@ $('hint').onclick=()=>{
   }
   applyAutoX(); after(true);
 };
-$('new').onclick=()=>{play('click');fresh(lvl)};
 $('undo').onclick=undo;
 $('check').onclick=check;
 $('snd').onclick=()=>{ muted=!muted; try{localStorage.setItem(KEY+'-mute',muted?'1':'')}catch(e){} sndLabel(); if(muted){try{silentEl&&silentEl.pause()}catch(e){}} else {unlocked=false; unlock()} play('fanfare') };
-function sndLabel(){ $('snd').textContent=muted?'Sem som':'Som ✓'; $('snd').setAttribute('aria-pressed',String(!muted)) }
+function sndLabel(){ $('snd').setAttribute('aria-pressed',String(!muted)) }
 $('autox').onclick=()=>{ autoX=!autoX; try{localStorage.setItem(KEY+'-autox',autoX?'1':'')}catch(e){} autoxLabel(); play('click'); if(autoX&&P){ applyAutoX(); after(false) } };
-$('vis').onclick=()=>{ isoLook=!isoLook; try{localStorage.setItem(KEY+'-vis',isoLook?'iso':'')}catch(e){} winAnim=false; visApply(); play('click'); if(P) render() };
-function autoxLabel(){ $('autox').textContent=autoX?'Auto-✕ ligado':'Auto-✕ desligado'; $('autox').setAttribute('aria-pressed',String(autoX)) }
+function setVis(on){ if(on===isoLook) return; isoLook=on; try{localStorage.setItem(KEY+'-vis',isoLook?'iso':'')}catch(e){} winAnim=false; visApply(); play('click'); if(P&&screen==='play') render() }
+$('vis-c').onclick=()=>setVis(false);
+$('vis-i').onclick=()=>setVis(true);
+function autoxLabel(){ $('autox').setAttribute('aria-pressed',String(autoX)) }
 const RK=KEY+'-rank';
 const rkId=()=>{ let id=''; try{ id=localStorage.getItem(RK+'-id')||'' }catch(e){} if(!id){ id=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()); try{localStorage.setItem(RK+'-id',id)}catch(e){} } return id };
 const rkName=()=>{ try{ return localStorage.getItem(RK+'-name')||'' }catch(e){ return '' } };
@@ -1245,7 +1363,6 @@ async function openRank(tab){
   if(Array.isArray(list)) drawRank(list,rankNote()); else $('rankmsg').textContent='Não deu pra carregar o ranking.';
 }
 async function autoSubmit(){ const n=rkName(); if(n&&best) await rankSend(n) }
-$('rank').onclick=()=>{ menuSet(false); openRank('all') };
 $('tab-all').onclick=()=>openRank('all');
 $('tab-day').onclick=()=>openRank('day');
 $('tab-week').onclick=()=>openRank('week');
@@ -1260,19 +1377,14 @@ $('rankform').onsubmit=async e=>{ e.preventDefault(); const name=cleanTxt($('ran
   syncProfile();
   if(rankTab==='day') $('rankform').hidden=true;
   drawRank(d.list, d.already?'Você já tinha enviado o resultado de hoje.':d.rank?`Você está em ${d.rank}º lugar!`:'Enviado! Ainda fora do top, continue tentando.'); play('fanfare') };
-const menuSet=open=>{ $('menupop').hidden=!open; $('menubtn').setAttribute('aria-expanded',open) };
-$('menubtn').onclick=e=>{ e.stopPropagation(); menuSet($('menupop').hidden) };
-$('menupop').addEventListener('click',e=>{ if(e.target.closest('#how,#new')) menuSet(false) });
-document.addEventListener('click',e=>{ if(!e.target.closest('.menu')) menuSet(false) });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ menuSet(false); $('rankmodal').hidden=true; $('sheetmodal').hidden=true } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ $('rankmodal').hidden=true; $('sheetmodal').hidden=true; $('setmodal').hidden=true } });
 document.addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='z'&&!e.target.closest?.('input,textarea,[contenteditable]')&&$('rankmodal').hidden&&$('sheetmodal').hidden){ e.preventDefault(); undo() }
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='z'&&!e.target.closest?.('input,textarea,[contenteditable]')&&screen==='play'&&$('rankmodal').hidden&&$('sheetmodal').hidden&&$('setmodal').hidden){ e.preventDefault(); undo() }
 });
 $('next').onclick=()=>{play('click'); if(tut) return tut.lesson<TUT.length-1?startTutorial(tut.lesson+1):endTutorial();
   if(mode==='week') return ch&&ch.fin&&!ch.res?weekSend(ch):openWeek(); // sem resposta do servidor: tenta de novo
   const up=levelUp(); if(up) lvlWins=0; fresh(up?lvl+1:lvl)};
 $('again').onclick=()=>{play('click'); if(mode==='week') return exitMode(); if(mode==='challenge'){ run=0; return newGame(ch.lvl,ch.seed) } fresh(lvl,true)};
-$('how').onclick=()=>{play('click'); if(tut) return endTutorial(); if(mode!=='run'&&!exitMode()) return; startTutorial()};
 
 //META-START — modos (desafio por link, mapa do dia), estatísticas, conquistas e perfil
 const MK=KEY+'-m-'; // um slot salvo por modo especial; a partida normal segue em KEY
@@ -1284,7 +1396,8 @@ function mapLabel(){
   const sz=' · '+n+'×'+n;
   if(mode==='daily') return 'Mapa do dia '+ch.day.slice(8,10)+'/'+ch.day.slice(5,7)+sz;
   if(mode==='week') return 'Semanal · '+brl(ch.stake)+sz;
-  return (mode==='challenge'?'Desafio · ':'')+'Mapa nº '+String(seed).padStart(5,'0')+sz;
+  if(mode==='challenge') return 'Desafio · '+(ch&&ch.t?(ch.by||'Meta')+' '+fmt(ch.t)+' · ':'')+'nº '+String(seed).padStart(5,'0')+sz;
+  return 'Mapa nº '+String(seed).padStart(5,'0')+sz;
 }
 function modeNext(){
   if(mode==='daily') return 'mapa do dia';
@@ -1297,6 +1410,7 @@ function enterMode(m,info,saved){
   if(mode==='run'&&!tut) save(); // guarda a partida normal antes de sair dela
   setMode(m); ch=info; run=0; lvlWins=0; extra=0; streak=0;
   newGame(info.lvl,info.seed,saved);
+  setScreen('play');
   return true;
 }
 function exitMode(){
@@ -1319,7 +1433,7 @@ function readLink(){
 function metaStart(){
   applyLook();
   const link=readLink();
-  if(link){ setMode('challenge'); ch=link; newGame(link.lvl,link.seed); return true }
+  if(link){ setMode('challenge'); ch=link; newGame(link.lvl,link.seed); openedLink=true; return true }
   let m=''; try{ m=localStorage.getItem(KEY+'-mode')||'' }catch(e){}
   const s=m==='challenge'||m==='daily'||m==='week'?slotLoad(m):null;
   if(s&&s.ch&&LV[s.ch.lvl]&&s.ch.seed&&modeAlive(m,s.ch)){ setMode(m); ch=s.ch; newGame(s.ch.lvl,s.ch.seed,s); if(m==='week') weekCheck(); return true }
@@ -1328,9 +1442,7 @@ function metaStart(){
 const modeAlive=(m,info)=>m==='challenge'||(m==='daily'&&info.day===today())||(m==='week'&&!!info.roundId&&+info.t0l>0);
 function metaAfter(){
   $('end').classList.toggle('wk',mode==='week');
-  $('new').textContent=mode==='run'?'Novo mapa':mode==='daily'?'Sair do mapa do dia':mode==='week'?'Sair do semanal':'Sair do desafio';
   $('dare').hidden=!(solved&&!tut)||mode==='week'; $('endrank').textContent=mode==='daily'?'Ranking do dia':'Ver ranking';
-  $('daily').textContent='📅 Mapa do dia'+((dailyRec()||{}).done?' ✓':'');
   if(mode==='week'&&!tut&&ended()) return weekEndUI();
   if(solved&&!tut&&mode==='run'&&winInfo) $('enddetail').appendChild(el('p','vs',winInfo.xl?`♥ Vida extra! ${streak} vitórias seguidas.`
     :extra>=XL_MAX?`${streak} vitórias seguidas · vidas extras no máximo.`:`Sequência: ${streak%XL_EVERY}/${XL_EVERY} vitórias pra ganhar uma vida extra.`));
@@ -1355,7 +1467,7 @@ const DK=KEY+'-daily';
 const dailyRaw=()=>{ try{ return JSON.parse(localStorage.getItem(DK)||'null') }catch(e){ return null } };
 const dailyRec=()=>{ const r=dailyRaw(); return r&&r.day===today()?r:null };
 function openDaily(){
-  menuSet(false); play('click');
+  play('click');
   const info=dailyInfo(today()), r=dailyRec();
   if(r&&r.done) return openRank('day');
   if(mode==='daily') return;
@@ -1370,7 +1482,6 @@ async function dailySend(){
   if(!d.error){ r.sent=true; try{ localStorage.setItem(DK,JSON.stringify(r)) }catch(e){} }
   return d;
 }
-$('daily').onclick=openDaily;
 // Vidas extras: a cada 3 vitórias seguidas na partida normal ganha uma (máx. 3). Elas só entram quando o
 // último coração do mapa acaba, e a sequência zera quando a partida termina em derrota.
 const XL_EVERY=3, XL_MAX=3;
@@ -1403,7 +1514,7 @@ function recordGame(won){
 const dailyStreak=s=>s.daily.last===today()||s.daily.last===dayShift(today(),-1)?s.daily.cur:0;
 const statWins=s=>s.lv.reduce((a,L)=>a+L.w,0);
 const pct=(a,b)=>b?Math.round(a*100/b)+'%':'–';
-function sheet(title){ menuSet(false); $('sheettitle').textContent=title; const b=$('sheetbody'); b.textContent=''; b.scrollTop=0; $('sheetmodal').hidden=false; return b }
+function sheet(title){ $('sheettitle').textContent=title; const b=$('sheetbody'); b.textContent=''; b.scrollTop=0; $('sheetmodal').hidden=false; return b }
 function tiles(list){ const d=el('div','tiles'); for(const [k,v] of list){ const t=el('div'); t.append(el('b','',String(v)),el('span','',k)); d.appendChild(t) } return d }
 function openStats(){
   play('click');
@@ -1427,7 +1538,6 @@ function openStats(){
   }
   b.appendChild(ul);
 }
-$('stats').onclick=openStats;
 $('sheetclose').onclick=()=>{ $('sheetmodal').hidden=true };
 $('sheetmodal').addEventListener('click',e=>{ if(e.target.id==='sheetmodal') $('sheetmodal').hidden=true });
 // Conquistas saem das estatísticas locais; algumas desbloqueiam locomotivas e trilhos da coleção.
@@ -1483,7 +1593,6 @@ function openColl(){
     li.append(el('i','',a.ic),el('b','',a.t),el('span','',a.d+(g?' Ganha: '+g+'.':''))); ul.appendChild(li) }
   b.appendChild(ul);
 }
-$('coll').onclick=openColl;
 // Perfil público: nome, link de foto e visual escolhido, mais os números que aparecem no card do ranking.
 const PK=KEY+'-photo';
 const myPhoto=()=>{ try{ return localStorage.getItem(PK)||'' }catch(e){ return '' } };
@@ -1559,7 +1668,6 @@ async function openProfile(id,fb){
     el('h3','',`Conquistas ${ACH.filter(a=>ach.includes(a.id)).length}/${ACH.length}`),bd);
   for(const a of ACH){ const on=ach.includes(a.id), sp=el('span',on?'':'off',a.ic); sp.title=a.t+': '+a.d; sp.setAttribute('aria-label',(on?'':'Bloqueada: ')+a.t); bd.appendChild(sp) }
 }
-$('me').onclick=openMe;
 function onEnd(won){
   if(tut) return;
   const was=achOf(statsLoad()), s=recordGame(won); achNews(was,s); syncProfile();
@@ -1603,22 +1711,22 @@ function weekLeave(){
 function weekChrome(on){
   const sc=$('pts').closest('.score');
   if(sc.classList.contains('wk')!==on){
-    sc.classList.toggle('wk',on); $('wkbar').hidden=$('wksub').hidden=$('stakebox').hidden=!on;
-    $('ptslab').textContent=on?'Se terminar agora':'Pontos'; $('bestlab').textContent=on?'Saldo':'Recorde';
+    sc.classList.toggle('wk',on); $('wkline').hidden=$('stakebox').hidden=!on;
+    $('ptslab').textContent=on?'Se terminar já':'Pontos';
   }
   return on;
 }
 function weekHud(){
   const r=ch.res, done=ended(), c=counts(), pe=$('pts'), sc=pe.closest('.score');
-  $('ptslab').textContent=!done?'Se terminar agora':r?(r.result==='win'?'Prêmio':'Aposta perdida'):'Conferindo…';
+  $('ptslab').textContent=!done?'Se terminar já':r?(r.result==='win'?'Prêmio':'Aposta perdida'):'Conferindo…';
   pe.textContent=!done||(solved&&!r)?brl(weekProj()):r&&r.result==='win'?brl(r.payout):'−'+brl(ch.stake);
-  $('best').textContent=brl(r?r.balance:ch.balance); $('stake').textContent=brl(ch.stake);
+  $('stake').textContent=brl(ch.stake);
   // barra do caminho: só o que o jogador assentou (as peças dadas já começam no lugar)
   const g0=given.reduce((a,v,i)=>a+(!v?0:P.cell[i]===CRUZ?((v&(N|S))?1:0)+((v&(E|W))?1:0):1),0);
   $('wkfill').style.width=Math.max(0,Math.min(100,Math.round(100*(c.placed-g0)/Math.max(1,P.total-g0))))+'%';
   const m=weekMult(lvl,weekSecs(),mistakes);
-  $('wksub').textContent=done?`aposta ${brl(ch.stake)}`+(r&&r.mult?' '+xf(r.mult.total):'')
-    :`${xf(m.m)} · `+(mistakes<WEEK.ERR_MULT.length-1?`próximo erro −${brl(weekProj()-weekPayout(ch.stake,lvl,weekSecs(),mistakes+1))}`:'mais um erro perde a aposta');
+  $('wksub').textContent=`saldo ${brl(r?r.balance:ch.balance)} · `+(done?`aposta ${brl(ch.stake)}`+(r&&r.mult?' '+xf(r.mult.total):'')
+    :`${xf(m.m)} · `+(mistakes<WEEK.ERR_MULT.length-1?`próximo erro −${brl(weekProj()-weekPayout(ch.stake,lvl,weekSecs(),mistakes+1))}`:'mais um erro perde a aposta'));
   if(mistakes>(weekHud.err||0)){ sc.classList.remove('cut'); void sc.offsetWidth; sc.classList.add('cut'); setTimeout(()=>sc.classList.remove('cut'),800) }
   weekHud.err=mistakes;
 }
@@ -1639,6 +1747,8 @@ async function weekSend(c){
   if(d.last&&d.last.roundId===c.roundId) c.res={...d.last,balance:d.balance,rank:d.rank,broke:d.broke};
   else if(d.status===409&&d.balance!==undefined) c.res={result:'lose',reason:'fechada',payout:0,stake:c.stake,balance:d.balance,rank:d.rank,broke:d.broke};
   else c.err=(d.error||'Não deu pra falar com o servidor.')+' Seu resultado fica guardado aqui; tente de novo.';
+  if(c.res) wkViewSave({week:c.week,...c.res});
+  if(screen==='hub') hubUI();
   if(ch!==c||mode!=='week') return;
   save(); hud(); weekEndUI();
 }
@@ -1723,7 +1833,7 @@ function weekPicker(box,w){
     const r=await api('/api/week',{action:'start',id:rkId(),token:rkTok(),name:rkName(),stake,lvl:lv});
     go.disabled=false;
     if(r.error){ msg.textContent=r.error; if(r.round||r.broke){ toast(r.error); openWeek() } return }
-    play('click'); weekEnter(r.round,r);
+    wkViewSave(r); play('click'); weekEnter(r.round,r);
   };
   box.append(el('h3','','Aposta'),sg,el('h3','','Nível'),lg,prev);
   if(nf) box.appendChild(nf.wrap);
@@ -1734,7 +1844,7 @@ async function openWeek(){
   const b=sheet('💰 Semanal R$'), req=++weekReq, box=el('div','wkbox');
   b.append(el('p','wkfake',`Dinheiro de mentira: R$ virtuais só pra competir com os amigos. Nada se compra, nada se saca. Todo mundo começa a semana com ${brl(WEEK.START)}.`),box);
   box.appendChild(el('p','muted','Abrindo a carteira…'));
-  const d=await weekGet();
+  const d=await weekGet(); wkViewSave(d);
   if(req!==weekReq||$('sheetmodal').hidden) return;
   box.textContent='';
   if(d.error){ box.appendChild(el('p','muted','Não deu pra abrir a carteira: '+d.error)) }
@@ -1764,15 +1874,168 @@ async function weekRank(){
     pv.forEach((e,k)=>{ if(k) pe.append(' · '); pe.append(['🥇','🥈','🥉'][k]+' '); pe.appendChild(el('b','',cleanTxt(e.name||'?',16))); pe.append(' '+brl(e.balance)) });
     pe.hidden=false }
 }
-$('weekbtn').onclick=openWeek;
 //META-END
+
+//HUB-START — tela inicial: cartões para jogar, modos e menus; ← no jogo volta para cá com a partida guardada
+let screen='play', openedLink=false;
+const WV=KEY+'-wkview'; // última carteira semanal vista (saldo, posição), para o cartão da tela inicial
+const wkView=()=>{ try{ return JSON.parse(localStorage.getItem(WV)||'null') }catch(e){ return null } };
+function wkViewSave(d){ if(!d||d.error||d.balance===undefined) return; try{ localStorage.setItem(WV,JSON.stringify({week:d.week||(wkView()||{}).week||weekKey(),balance:d.balance,rank:d.rank||0,broke:!!d.broke,at:Date.now()})) }catch(e){} }
+let wkFetchAt=0;
+async function hubWeekRefresh(){
+  if(!wkView()||Date.now()-wkFetchAt<60e3) return; // só para quem já jogou o semanal
+  wkFetchAt=Date.now(); const d=await weekGet();
+  if(!d.error){ wkViewSave(d); if(screen==='hub') hubUI() }
+}
+function setScreen(s){
+  screen=s; document.body.dataset.screen=s;
+  $('hub').hidden=s!=='hub'; $('play').hidden=s!=='play';
+  if(s==='hub'){ drag=null; if(window.ISO) ISO.setActive(false); hubUI(); hubWeekRefresh() }
+  else{ visApply(); if(P) render() }
+  window.scrollTo(0,0);
+  if(!modalOpen()) try{ $(s).focus({preventScroll:true}) }catch(e){}
+}
+const weekPending=()=>mode==='week'&&!!ch&&!!ch.fin&&!ch.res;
+// o que o cartão Jogar continua: o tutorial, um modo especial em andamento, ou a partida normal
+const hubKind=()=>tut?'tut':mode!=='run'&&(!ended()||weekPending())?'mode':'run';
+function goHub(){
+  if(!weekLeave()) return; // semanal valendo: confirma e perde a aposta
+  save(); play('click'); setScreen('hub');
+}
+function runInfo(){
+  if(mode==='run'&&!tut) return {lvl,seed,pts:run+mapPts,wins:lvlWins,lost,won:solved,started};
+  const st=savedRun(); if(!st) return null;
+  return {lvl:st.lvl,seed:st.seed,pts:(st.run||0)+(st.mapPts||0),wins:st.lvlWins||0,lost:st.lost,won:!!st.winInfo,started:st.started};
+}
+const num=v=>(+v||0).toLocaleString('pt-BR');
+function hubUI(){
+  const k=hubKind(), alt=$('hubalt'), pips=$('hubpips'); let kick='Jogar',ttl='',sub='',ph='',altTxt='';
+  if(k==='tut'){ const L=TUT[tut.lesson]; kick=tut.lesson||tut.step||solved?'Continuar o tutorial':'Começar pelo tutorial'; ttl='Lição '+(tut.lesson+1);
+    sub=`${L.name} · ${tut.lesson+1} de ${TUT.length}`; altTxt=savedRun()?'Pular e voltar à partida':'Pular o tutorial' }
+  else if(k==='mode'){
+    if(mode==='daily'){ kick='Continuar'; ttl='Mapa do dia'; sub=LVNAME[lvl]+' · uma tentativa valendo ranking' }
+    else if(mode==='challenge'){ kick='Continuar o desafio'; ttl=LVNAME[lvl]; sub='Mapa nº '+String(seed).padStart(5,'0')+(ch&&ch.t?` · ${ch.by||'Meta'}: ${fmt(ch.t)}`:'') }
+    else { kick='Semanal R$'; ttl=weekPending()?'Resultado':brl(ch.stake); sub=weekPending()?'Conferindo com o servidor…':LVNAME[lvl]+' · relógio correndo' }
+    altTxt='Ir para a partida normal';
+  } else {
+    const r=runInfo(), L=r?r.lvl:0;
+    if(!r){ kick='Jogar'; ttl=LVNAME[0]; sub='Nova partida' }
+    else if(r.lost){ kick='Nova partida'; ttl=LVNAME[0]; sub=`A última: ${num(r.pts)} pontos · ${r.lost==='tempo'?'tempo esgotado':'descarrilou'}` }
+    else{
+      const up=r.won&&L<TOP&&r.wins>=WINS_UP;
+      kick=r.won?'Próximo mapa':r.started?'Continuar':'Jogar'; ttl=up?LVNAME[L+1]+' ▲':LVNAME[L];
+      sub=(r.won?'':'Mapa nº '+String(r.seed).padStart(5,'0')+' · ')+num(r.pts)+' pontos';
+      if(L<TOP&&!up){ for(let j=0;j<WINS_UP;j++) ph+=`<i class="${j<r.wins?'on':''}"></i>`; ph+=`<span>${WINS_UP-Math.min(r.wins,WINS_UP)} vitória${WINS_UP-r.wins===1?'':'s'} pra ${LVNAME[L+1]}</span>` }
+    }
+  }
+  $('hubkick').textContent=kick; $('hubttl').textContent=ttl; $('hubpsub').textContent=sub; pips.innerHTML=ph; pips.hidden=!ph;
+  alt.textContent=altTxt; alt.hidden=!altTxt;
+  $('hubplay').setAttribute('aria-label',`${kick}: ${ttl}. ${sub}`);
+  // jogador
+  const nm=rkName(), wv=wkView(), wkOk=wv&&wv.week===weekKey();
+  $('hubav').replaceChildren(avatar(nm||'?',myPhoto()));
+  $('hubname').textContent=nm||'Maquinista';
+  $('hubsub').textContent=nm?`Recorde ${num(best)}`+(wkOk?` · Semanal ${brl(wv.balance)}`:''):'Toque para criar seu perfil';
+  $('hubme').setAttribute('aria-label',(nm?'Perfil de '+nm:'Criar perfil')+'. '+$('hubsub').textContent);
+  // mapa do dia
+  const dr=dailyRec(), s=statsLoad(), stk=dailyStreak(s);
+  $('hubdailysub').textContent=(dr&&dr.done?(dr.won?`✓ Jogado · ${num(dr.score)} pts`:'✓ Jogado · descarrilou'):mode==='daily'&&!ended()||dailyPaused()?'Em andamento':'Não jogado · '+LVNAME[dailyInfo(today()).lvl])
+    +(stk?` · 🔥 ${stk} dia${stk>1?'s':''}`:'');
+  $('hubdailydot').hidden=!!(dr&&dr.done);
+  // semanal
+  $('hubweeksub').textContent=weekLive()?'Rodada valendo':!wv?'Aposte R$ virtuais':!wkOk?`Nova semana · ${brl(WEEK.START)}`
+    :brl(wv.balance)+(wv.rank?` · ${wv.rank}º`:'')+(wv.broke?' · 💥 quebrou':'');
+  // menores
+  $('hubtutsub').textContent=tut?`Lição ${tut.lesson+1}/${TUT.length}`:`${TUT.length} lições`;
+  $('hubranksub').textContent=best?'Recorde '+num(best):'Geral, dia, semana';
+  $('hubcollsub').textContent=`${achOf(s).length}/${ACH.length} conquistas`;
+  $('hubstatssub').textContent=`${num(statWins(s))} vitória${statWins(s)===1?'':'s'}`;
+  $('hubprofsub').textContent=nm||'Criar perfil';
+  $('hubsetsub').textContent=(muted?'Sem som':'Som')+' · '+(isoLook?'Isométrico':'Clássico');
+  hubRail();
+}
+// trilho com o trem da coleção (locomotiva e trilho escolhidos) correndo sob o título
+function hubRail(){
+  const l=lookLoad(), r=$('hubrail'), key=l.loco+'/'+l.skin; if(r.dataset.k===key) return;
+  r.dataset.k=key; r.dataset.loco=l.loco; r.dataset.skin=l.skin;
+  const t=trackPaths(E|W); let g='';
+  for(let x=0;x<10;x++) g+=`<g transform="translate(${x} 0)"><path class="bl" d="${t[0]}"/><path class="sl" d="${t[0]}"/><path class="rl" d="${t[1]}"/><path class="rl" d="${t[2]}"/></g>`;
+  r.innerHTML=g+`<g class="hubtrain"><g transform="translate(-1.27 .5)">${COACH}</g><g transform="translate(-.65 .5)">${TENDER}</g><g transform="translate(0 .5)">${LOCO}</g></g>`;
+}
+// mapa do dia começado e deixado de lado (o slot fica guardado até terminar)
+function dailyPaused(){ const d=slotLoad('daily'); return !!(d&&d.ch&&d.ch.day===today()&&d.started&&!d.lost&&!d.winInfo) }
+function nextMap(){ const up=levelUp(); if(up) lvlWins=0; fresh(up?lvl+1:lvl) }
+$('hubplay').onclick=()=>{
+  play('click'); const k=hubKind();
+  if(k==='run'){
+    if(mode!=='run'&&!exitMode()) return; // modo especial já encerrado: volta à partida normal
+    if(ended()) nextMap();
+  }
+  setScreen('play');
+};
+$('hubalt').onclick=()=>{
+  play('click');
+  if(tut) endTutorial(); else if(!exitMode()) return;
+  setScreen('play');
+};
+$('hubdaily').onclick=()=>{ const was=mode==='daily'; openDaily(); if(was&&!(dailyRec()||{}).done) setScreen('play') }; // em andamento: só volta ao mapa
+$('hubweek').onclick=openWeek;
+$('hubtut').onclick=()=>{ play('click'); if(!tut){ if(mode!=='run'&&!exitMode()) return; startTutorial() } setScreen('play') };
+$('hubrank').onclick=()=>openRank('all');
+$('hubcoll').onclick=openColl;
+$('hubstats').onclick=openStats;
+$('hubprof').onclick=openMe;
+$('hubme').onclick=openMe;
+$('hubset').onclick=()=>openSettings();
+$('back').onclick=goHub;
+$('info').onclick=()=>openRules(true);
+$('gear').onclick=()=>openSettings();
+$('endhome').onclick=goHub;
+function openSettings(){
+  play('click');
+  const m=$('setmore'); m.textContent='';
+  const btn=(txt,fn,cls)=>{ const b=el('button',cls||'',txt); b.type='button'; b.onclick=()=>{ $('setmodal').hidden=true; fn() }; m.appendChild(b) };
+  const inPlay=screen==='play';
+  btn(inPlay?'ⓘ Como jogar':'Como jogar',()=>openRules(inPlay));
+  if(inPlay&&tut) btn('Pular tutorial',()=>{ endTutorial() });
+  else if(inPlay&&mode==='run'&&!ended()) btn('Novo mapa (pula este)',()=>{ fresh(lvl) });
+  $('setmodal').hidden=false;
+}
+// Folhas (ranking, perfil, ajustes…): ao abrir, o foco vai para a folha e o fundo fica inerte; ao fechar, volta
+// para quem abriu. Observa o atributo hidden, então vale para todo lugar que abre ou fecha uma folha.
+const MODALS=['rankmodal','sheetmodal','setmodal'].map($), opener=new Map();
+const modalOpen=()=>MODALS.find(m=>!m.hidden);
+for(const m of MODALS){
+  const box=m.querySelector('.sheet'); box.tabIndex=-1;
+  new MutationObserver(recs=>{
+    if(recs.every(r=>(r.oldValue!==null)===m.hidden)) return; // hidden regravado sem mudar (o Esc fecha todas)
+    const open=!!modalOpen(); $('hub').inert=$('play').inert=open;
+    if(!m.hidden){ if(!opener.has(m)){ const a=document.activeElement; opener.set(m,a&&!m.contains(a)?a:null) } box.focus({preventScroll:true}) }
+    else{
+      const a=opener.get(m); opener.delete(m);
+      // trocou de folha (ex.: Ajustes → Como jogar): a nova devolve o foco a quem abriu a primeira
+      if(open){ const o=modalOpen(), cur=opener.get(o); if(!cur||!cur.isConnected||!cur.offsetParent) opener.set(o,a) }
+      else{ const t=a&&a.isConnected&&a.offsetParent?a:$(screen); try{ t.focus({preventScroll:true}) }catch(e){} if(screen==='hub') hubUI() }
+    }
+  }).observe(m,{attributes:true,attributeOldValue:true,attributeFilter:['hidden']});
+}
+document.addEventListener('keydown',e=>{
+  const m=e.key==='Tab'&&modalOpen(); if(!m) return;
+  const f=[...m.querySelectorAll('button,input,[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent);
+  if(!f.length) return; const first=f[0], last=f[f.length-1];
+  if(e.shiftKey&&(document.activeElement===first||!m.contains(document.activeElement))){ e.preventDefault(); last.focus() }
+  else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus() }
+});
+$('setclose').onclick=()=>{ $('setmodal').hidden=true };
+$('setmodal').addEventListener('click',e=>{ if(e.target.id==='setmodal') $('setmodal').hidden=true });
+//HUB-END
 
 let lastTick=performance.now(),tk=0,lastBeep=-1;
 setInterval(()=>{
   const now=performance.now(),dt=now-lastTick; lastTick=now;
   // semanal: o tempo vem do relógio de parede desde a aposta (o do servidor não para com a aba escondida)
   if(mode==='week'&&ch&&!tut&&started&&!ended()) elapsed=Math.max(0,Date.now()-ch.t0l);
-  else{ if(tut||!started||ended()||document.hidden) return; elapsed+=Math.min(dt,1000) }
+  else{ if(tut||!started||ended()||document.hidden||screen!=='play') return; elapsed+=Math.min(dt,1000) }
   if(elapsed>=LV[lvl].t*1000){ elapsed=LV[lvl].t*1000; drag=null; lose('tempo'); after(false) }
   else{ hud(); const left=Math.ceil(LV[lvl].t-elapsed/1000); if(left<=10&&left!==lastBeep){lastBeep=left; play('tick')} }
   if(++tk%20===0) save();
@@ -1783,10 +2046,12 @@ function start(data){
   let st=data&&data.lvl!==undefined&&data.seed?data:null, seen=false;
   try{ best=+localStorage.getItem(KEY+'-best')||0; muted=!!localStorage.getItem(KEY+'-mute'); autoX=!!localStorage.getItem(KEY+'-autox'); isoLook=localStorage.getItem(KEY+'-vis')==='iso'; if(!st) st=JSON.parse(localStorage.getItem(KEY)||'null'); seen=!!localStorage.getItem(KEY+'-tut')||!!localStorage.getItem('ramal-v2-tut') }catch(e){}
   sndLabel(); autoxLabel(); visApply(); sfxFetch();
-  if(metaStart()) return; // link de desafio ou modo especial em andamento
+  // abre direto no jogo quando há partida em andamento (ou link de desafio); senão, na tela inicial
+  if(metaStart()) return setScreen(openedLink||!ended()?'play':'hub'); // link de desafio ou modo especial em andamento
   if(st&&LV[st.lvl]&&st.seed) newGame(st.lvl,st.seed,st);
   else if(!seen) startTutorial();
   else newGame(0);
+  setScreen(!tut&&started&&!ended()?'play':'hub');
 }
 window.claude?.hot?.snapshot?.(()=>state());
 if(window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
