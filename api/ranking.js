@@ -1,5 +1,5 @@
 const { kv } = require('@vercel/kv');
-const { cleanName, isId, isDay, isInt, dayBR, readBody, fail } = require('./_lib');
+const { cleanName, isId, isDay, isInt, dayBR, readBody, fail, checkOwner } = require('./_lib');
 
 // Ranking geral: 'ranking' guarda o top 20 por pontuação, uma entrada por jogador.
 // Ranking do mapa do dia: 'ranking:day:AAAA-MM-DD' guarda o top 50 daquele dia, uma tentativa por jogador.
@@ -38,6 +38,7 @@ module.exports = async function handler(req, res) {
       if (!isDay(b.day) || (b.day !== dayBR() && b.day !== dayBR(-1))) return fail(res, 400, 'Esse mapa do dia já fechou.');
       if (!isInt(b.score, 0, DAY_SCORE_MAX)) return fail(res, 400, 'Pontuação inválida.');
       if (!isInt(b.secs, 0, DAY_SECS_MAX)) return fail(res, 400, 'Tempo inválido.');
+      if (!(await checkOwner(kv, b.id, b.token))) return fail(res, 403, 'Esse nome pertence a outro aparelho.');
       const key = dayKey(b.day);
       const list = (await kv.get(key)) || [];
       if (list.some((e) => e.id === b.id)) return res.json({ list, rank: rankOf(list, b.id), already: true });
@@ -49,6 +50,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (!isInt(b.score, 1, SCORE_MAX)) return fail(res, 400, 'Pontuação inválida.');
+    if (!(await checkOwner(kv, b.id, b.token))) return fail(res, 403, 'Esse nome pertence a outro aparelho.');
     const list = ((await kv.get(KEY)) || []).filter((e) => e && typeof e.score === 'number');
     const mine = list.filter((e) => e.id === b.id);
     const prev = mine.reduce((m, e) => Math.max(m, e.score), 0);

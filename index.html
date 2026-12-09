@@ -336,6 +336,25 @@ button:disabled{opacity:.4;cursor:default}
 .achs i{grid-row:span 2;font-style:normal;font-size:22px;text-align:center}
 .achs b{font-weight:600;font-size:14px}
 .achs span{font-size:12px;color:var(--muted)}
+/* perfil */
+#ranklist button.nm{display:block;min-width:0;padding:0;border:0;background:none;color:inherit;font:600 15px var(--body);text-align:left;cursor:pointer;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline dotted var(--muted);text-underline-offset:3px}
+.pcard{display:flex;align-items:center;gap:14px}
+.pcard .who{min-width:0;display:flex;flex-direction:column;gap:4px}
+.pcard .who b{font-family:var(--display);font-weight:800;font-size:26px;line-height:1;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .who small{color:var(--muted);font-size:13px}
+.pcard .look{display:flex;gap:6px}
+.pcard .look svg{width:56px;height:32px}
+.avatar{position:relative;flex:none;width:76px;height:76px;border-radius:50%;overflow:hidden;display:grid;place-items:center;border:3px solid var(--ink);
+  background:hsl(var(--hue,200) 45% 42%);color:#fff;font-family:var(--display);font-weight:800;font-size:34px}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--tile)}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badges span{display:grid;place-items:center;width:42px;height:42px;border-radius:8px;background:var(--tile);font-size:24px}
+.badges span.off{opacity:.3;filter:grayscale(1)}
+.pform{display:flex;flex-direction:column;gap:8px}
+.pform label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600;color:var(--muted)}
+.pform input{min-width:0;font:600 16px var(--body);color:var(--ink);background:var(--tile);border:2px solid var(--line);border-radius:8px;padding:9px 10px}
+.pform input:focus{outline:none;border-color:var(--draw)}
 </style>
 </head>
 <body>
@@ -375,6 +394,7 @@ button:disabled{opacity:.4;cursor:default}
           <button type="button" id="daily">📅 Mapa do dia</button>
           <button type="button" id="stats">📊 Estatísticas</button>
           <button type="button" id="coll">🏅 Coleção</button>
+          <button type="button" id="me">👤 Perfil</button>
           <button type="button" id="how">Como jogar</button>
           <button type="button" id="snd" aria-pressed="true">Som ✓</button>
           <button type="button" id="new" class="primary">Novo mapa</button>
@@ -960,11 +980,16 @@ function sndLabel(){ $('snd').textContent=muted?'Sem som':'Som ✓'; $('snd').se
 const RK=KEY+'-rank';
 const rkId=()=>{ let id=''; try{ id=localStorage.getItem(RK+'-id')||'' }catch(e){} if(!id){ id=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()); try{localStorage.setItem(RK+'-id',id)}catch(e){} } return id };
 const rkName=()=>{ try{ return localStorage.getItem(RK+'-name')||'' }catch(e){ return '' } };
+// token secreto deste aparelho: o servidor guarda só o hash e exige o token para mexer no ranking/perfil deste id
+const rkTok=()=>{ let t=''; try{ t=localStorage.getItem(RK+'-tok')||'' }catch(e){}
+  if(!/^[a-f0-9]{32}$/.test(t)){ const a=new Uint8Array(16); crypto.getRandomValues(a); t=Array.from(a,x=>x.toString(16).padStart(2,'0')).join(''); try{localStorage.setItem(RK+'-tok',t)}catch(e){} }
+  return t };
 function drawRank(list,msg){
   const ol=$('ranklist'); ol.textContent=''; const me=rkId(), day=rankTab==='day';
   if(!list.length){ const li=el('li','',day?'Ninguém jogou o mapa de hoje ainda. Seja o primeiro!':'Ninguém no ranking ainda. Seja o primeiro!'); li.style.display='block'; ol.appendChild(li) }
   list.forEach((e,k)=>{ const li=el('li',e.id===me?'me':'');
-    li.append(el('span','pos',String(k+1)),el('span','nm',cleanTxt(e.name||'?',16)),el('span','tm',day?(e.won?fmt(e.secs):'✕'):''),el('span','sc',String(+e.score||0)));
+    const nm=el('button','nm',cleanTxt(e.name||'?',16)); nm.type='button'; nm.title='Ver perfil'; nm.onclick=()=>openProfile(e.id,e);
+    li.append(el('span','pos',String(k+1)),nm,el('span','tm',day?(e.won?fmt(e.secs):'✕'):''),el('span','sc',String(+e.score||0)));
     ol.appendChild(li) });
   $('rankmsg').textContent=msg||'';
 }
@@ -974,7 +999,7 @@ async function api(url,body){
 }
 async function rankSend(name){
   if(!best) return { error:'Faça pontos pra entrar no ranking.' };
-  return api('/api/ranking',{id:rkId(),name,score:best});
+  return api('/api/ranking',{id:rkId(),token:rkTok(),name,score:best});
 }
 let rankTab='all';
 function rankNote(){
@@ -1007,6 +1032,7 @@ $('rankform').onsubmit=async e=>{ e.preventDefault(); const name=cleanTxt($('ran
   try{localStorage.setItem(RK+'-name',name)}catch(e){} $('rankmsg').textContent='Enviando…';
   const d=rankTab==='day'?await dailySend():await rankSend(name);
   if(d.error){ $('rankmsg').textContent=d.error; return }
+  syncProfile();
   if(rankTab==='day') $('rankform').hidden=true;
   drawRank(d.list, d.already?'Você já tinha enviado o resultado de hoje.':d.rank?`Você está em ${d.rank}º lugar!`:'Enviado! Ainda fora do top, continue tentando.'); play('fanfare') };
 const menuSet=open=>{ $('menupop').hidden=!open; $('menubtn').setAttribute('aria-expanded',open) };
@@ -1101,7 +1127,7 @@ function openDaily(){
 async function dailySend(){
   const r=dailyRaw();
   if(!r||!r.done) return { error:'Jogue o mapa de hoje primeiro.' };
-  const d=await api('/api/ranking',{id:rkId(),name:rkName(),score:r.score,day:r.day,secs:r.secs,won:r.won});
+  const d=await api('/api/ranking',{id:rkId(),token:rkTok(),name:rkName(),score:r.score,day:r.day,secs:r.secs,won:r.won});
   if(!d.error){ r.sent=true; try{ localStorage.setItem(DK,JSON.stringify(r)) }catch(e){} }
   return d;
 }
@@ -1188,7 +1214,7 @@ function lookLoad(){
   const o=owned(); return {loco:o.loco.includes(l.loco)?l.loco:'verde',skin:o.skin.includes(l.skin)?l.skin:'classico'};
 }
 function applyLook(){ const l=lookLoad(); svg.dataset.loco=l.loco; svg.dataset.skin=l.skin; return l }
-function setLook(k,v){ const l=lookLoad(); l[k]=v; try{ localStorage.setItem(KEY+'-look',JSON.stringify(l)) }catch(e){} applyLook() }
+function setLook(k,v){ const l=lookLoad(); l[k]=v; try{ localStorage.setItem(KEY+'-look',JSON.stringify(l)) }catch(e){} applyLook(); syncProfile() }
 function achNews(was,s){
   const news=ACH.filter(a=>!was.includes(a.id)&&a.ok(s)); if(!news.length) return;
   setTimeout(()=>{ toast(news.map(a=>`${a.ic} Conquista: ${a.t}`+(giftTxt(a)?` · ganhou ${giftTxt(a)}`:'')).join('\n')); play('fanfare') },2200);
@@ -1219,9 +1245,85 @@ function openColl(){
   b.appendChild(ul);
 }
 $('coll').onclick=openColl;
+// Perfil público: nome, link de foto e visual escolhido, mais os números que aparecem no card do ranking.
+const PK=KEY+'-photo';
+const myPhoto=()=>{ try{ return localStorage.getItem(PK)||'' }catch(e){ return '' } };
+// '' sem foto, null inválida, senão o link normalizado (o servidor ainda recusa endereços de rede local)
+function photoOk(u){
+  if(!u) return ''; if(u.length>300) return null;
+  try{ const x=new URL(u); return (x.protocol==='https:'||x.protocol==='http:')&&!x.username&&!x.password&&!/\s/.test(u)?x.href:null }catch(e){ return null }
+}
+function avatar(name,photo){
+  const d=el('div','avatar'), nm=(name||'?').trim()||'?'; let h=0;
+  for(const c of nm) h=(h*31+c.codePointAt(0))%360;
+  d.style.setProperty('--hue',h); d.appendChild(el('span','',Array.from(nm)[0].toUpperCase()));
+  const src=photoOk(photo||'');
+  if(src){ const img=new Image(); img.alt=''; img.referrerPolicy='no-referrer'; img.decoding='async'; img.onerror=()=>img.remove(); img.src=src; d.appendChild(img) }
+  return d;
+}
+function myStats(){ const s=statsLoad(); return {games:s.lv.reduce((a,L)=>a+L.p,0),wins:statWins(s),best,maxLvl:s.maxLvl,streak:dailyStreak(s),streakMax:s.daily.max,ach:achOf(s)} }
+let syncT=0;
+function syncProfile(now){
+  clearTimeout(syncT);
+  if(!rkName()) return Promise.resolve({error:'Escolha um nome.'});
+  const go=()=>{ const l=lookLoad(); return api('/api/profile',{id:rkId(),token:rkTok(),name:rkName(),photo:myPhoto(),loco:l.loco,skin:l.skin,stats:myStats()}) };
+  if(now) return go();
+  syncT=setTimeout(go,1500); return Promise.resolve({});
+}
+function field(label,type,val,max,ph){
+  const wrap=el('label','',label), i=el('input'); i.type=type; i.value=val; i.maxLength=max; i.spellcheck=false;
+  if(type==='url'){ i.autocomplete='off'; i.inputMode='url' } else i.autocomplete='nickname';
+  if(ph) i.placeholder=ph; wrap.appendChild(i); return {wrap,input:i};
+}
+function openMe(){
+  play('click');
+  const b=sheet('👤 Seu perfil'), nm=rkName(), l=lookLoad(), head=el('div','pcard'), who=el('div','who');
+  who.append(el('b','',nm||'Sem nome'),el('small','',`Locomotiva ${LOCOS[l.loco]} · Trilho ${SKINS[l.skin]}`));
+  head.append(avatar(nm,myPhoto()),who);
+  const f=el('form','pform'), iN=field('Nome (aparece no ranking)','text',nm,16), iP=field('Link da foto (http ou https, opcional)','url',myPhoto(),300,'https://…/minha-foto.png');
+  const msg=el('p','muted',''), ok=el('button','primary','Salvar perfil'); ok.type='submit'; f.noValidate=true;
+  const prev=()=>{ head.replaceChild(avatar(iN.input.value,iP.input.value.trim()),head.firstChild); who.firstChild.textContent=cleanTxt(iN.input.value,16)||'Sem nome' };
+  iN.input.oninput=prev; iP.input.oninput=prev;
+  f.onsubmit=async e=>{ e.preventDefault();
+    const n=cleanTxt(iN.input.value,16), ph=photoOk(iP.input.value.trim());
+    if(!n){ msg.textContent='Escolha um nome.'; iN.input.focus(); return }
+    if(ph===null){ msg.textContent='O link da foto precisa ser um endereço http:// ou https:// de imagem.'; iP.input.focus(); return }
+    try{ localStorage.setItem(RK+'-name',n); localStorage.setItem(PK,ph) }catch(e){}
+    msg.textContent='Salvando…'; const d=await syncProfile(true);
+    if(d.error){ msg.textContent=d.error; return }
+    msg.textContent='Perfil salvo! Ele aparece quando tocam no seu nome no ranking.'; play('fanfare'); if(best) rankSend(n);
+  };
+  f.append(iN.wrap,iP.wrap,ok,msg);
+  const coll=el('button','','Trocar locomotiva e trilho'); coll.type='button'; coll.onclick=openColl;
+  const card=el('button','','Ver meu card público'); card.type='button'; card.onclick=()=>openProfile(rkId(),{name:rkName()});
+  b.append(head,f,coll,card);
+}
+let profReq=0;
+async function openProfile(id,fb){
+  play('click');
+  const b=sheet('Perfil'), req=++profReq; b.appendChild(el('p','muted','Carregando…'));
+  const p=await api('/api/profile?id='+encodeURIComponent(id));
+  if(req!==profReq||$('sheetmodal').hidden) return;
+  b.textContent='';
+  const head=el('div','pcard'), who=el('div','who');
+  if(p.error){
+    const nm=cleanTxt(fb&&fb.name||'Jogador',16);
+    who.append(el('b','',nm),el('small','',p.status===404?'Ainda não montou o perfil.':'Não deu pra carregar o perfil.'));
+    head.append(avatar(nm,''),who); b.appendChild(head);
+    if(fb&&+fb.score) b.appendChild(tiles([['Pontos no ranking',+fb.score]]));
+    return;
+  }
+  const look=el('div','look'); look.innerHTML=locoSvg(LOCOS[p.loco]?p.loco:'verde')+skinSvg(SKINS[p.skin]?p.skin:'classico');
+  who.append(el('b','',cleanTxt(p.name||'Jogador',16)),look); head.append(avatar(p.name,p.photo),who);
+  const st=p.stats||{}, ach=Array.isArray(st.ach)?st.ach:[], bd=el('div','badges');
+  b.append(head,tiles([['Vitórias',+st.wins||0],['Recorde',+st.best||0],['Nível máximo',LVNAME[st.maxLvl]||LVNAME[0]],['Dias seguidos',`${+st.streak||0} (máx ${+st.streakMax||0})`]]),
+    el('h3','',`Conquistas ${ACH.filter(a=>ach.includes(a.id)).length}/${ACH.length}`),bd);
+  for(const a of ACH){ const on=ach.includes(a.id), sp=el('span',on?'':'off',a.ic); sp.title=a.t+': '+a.d; sp.setAttribute('aria-label',(on?'':'Bloqueada: ')+a.t); bd.appendChild(sp) }
+}
+$('me').onclick=openMe;
 function onEnd(won){
   if(tut) return;
-  const was=achOf(statsLoad()), s=recordGame(won); achNews(was,s);
+  const was=achOf(statsLoad()), s=recordGame(won); achNews(was,s); syncProfile();
   if(mode==='daily'){
     try{ localStorage.setItem(DK,JSON.stringify({day:ch.day,done:true,won,score:Math.max(0,run+mapPts),secs:Math.max(1,Math.round(elapsed/1000)),sent:false})) }catch(e){}
     if(rkName()) setTimeout(dailySend,0);

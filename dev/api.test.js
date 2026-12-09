@@ -1,10 +1,11 @@
-// Testes das funções de api/ com o KV em memória.  Rodar: node --test dev/
+// Testes das funções de api/ com o KV em memória.  Rodar: npm test
 const test = require('node:test');
 const assert = require('node:assert');
 const { installKvMock } = require('./kv-mock');
 
 const kv = installKvMock(null);
 const ranking = require('../api/ranking');
+const profile = require('../api/profile');
 const { dayBR } = require('../api/_lib');
 
 function call(handler, { method = 'GET', query = {}, body } = {}) {
@@ -18,7 +19,9 @@ function call(handler, { method = 'GET', query = {}, body } = {}) {
     Promise.resolve(handler({ method, query, body }, res)).catch(reject);
   });
 }
-const post = (h, body, query) => call(h, { method: 'POST', body, query });
+// cada id de teste tem um token fixo (o dono); passe token explícito para simular outro aparelho
+const TOK = (id) => require('crypto').createHash('md5').update(String(id)).digest('hex');
+const post = (h, body, query) => call(h, { method: 'POST', body: 'token' in body ? body : { ...body, token: TOK(body.id) }, query });
 const ID = (k) => 'player-' + String(k).padStart(4, '0');
 
 test.beforeEach(() => kv._data.clear());
@@ -85,4 +88,60 @@ test('ranking do dia: só hoje ou ontem, números plausíveis', async () => {
 
 test('método não suportado', async () => {
   assert.equal((await call(ranking, { method: 'DELETE' })).status, 405);
+});
+
+test('ranking: só o dono do id (token) envia', async () => {
+  assert.equal((await post(ranking, { id: ID(1), name: 'Ana', score: 10 })).status, 200);
+  assert.equal((await post(ranking, { id: ID(1), name: 'Impostor', score: 99999, token: 'f'.repeat(32) })).status, 403);
+  assert.equal((await post(ranking, { id: ID(1), name: 'Sem token', score: 99999, token: undefined })).status, 403);
+  assert.equal((await post(ranking, { id: ID(1), name: 'Dia', score: 1, secs: 9, won: true, day: dayBR(), token: 'e'.repeat(32) })).status, 403);
+  assert.equal((await call(ranking)).body[0].score, 10);
+});
+
+const STATS = { games: 12, wins: 9, best: 54000, maxLvl: 3, streak: 2, streakMax: 7, ach: ['primeira', 'mestre', 'dia7', 'inventada'] };
+
+test('perfil: grava, lê sem token e limpa os dados', async () => {
+  let r = await post(profile, { id: ID(1), name: '  Ana  ', photo: 'https://exemplo.com/eu.png', loco: 'preta', skin: 'ouro', stats: STATS });
+  assert.equal(r.status, 200);
+  r = await call(profile, { query: { id: ID(1) } });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.name, 'Ana');
+  assert.equal(r.body.photo, 'https://exemplo.com/eu.png');
+  assert.deepEqual(r.body.stats.ach, ['primeira', 'mestre', 'dia7']);
+  assert.equal(r.body.loco, 'preta'); assert.equal(r.body.skin, 'ouro');
+  assert.ok(!JSON.stringify(r.body).includes(TOK(ID(1))), 'não vaza o token');
+  assert.equal((await call(profile, { query: { id: ID(2) } })).status, 404);
+  assert.equal((await call(profile, { query: { id: '../x' } })).status, 400);
+});
+
+test('perfil: locomotiva/trilho sem a conquista voltam ao padrão; números são aparados', async () => {
+  const r = await post(profile, { id: ID(1), name: 'Bia', loco: 'dourada', skin: 'neon',
+    stats: { games: 2, wins: 50, best: 10, maxLvl: 3, streak: 9, streakMax: 1, ach: [] } });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.loco, 'verde'); assert.equal(r.body.skin, 'classico');
+  assert.deepEqual([r.body.stats.wins, r.body.stats.maxLvl, r.body.stats.streakMax], [2, 0, 9]);
+});
+
+test('perfil: só o dono edita', async () => {
+  assert.equal((await post(profile, { id: ID(1), name: 'Ana', stats: STATS })).status, 200);
+  const r = await post(profile, { id: ID(1), name: 'Hacker', stats: STATS, token: 'a'.repeat(32) });
+  assert.equal(r.status, 403);
+  assert.equal((await call(profile, { query: { id: ID(1) } })).body.name, 'Ana');
+  // o mesmo token vale para o ranking
+  assert.equal((await post(ranking, { id: ID(1), name: 'Ana', score: 5, token: 'a'.repeat(32) })).status, 403);
+});
+
+test('perfil: valida nome, foto e estatísticas', async () => {
+  const base = { id: ID(1), name: 'Ana', stats: STATS };
+  const badPhotos = ['javascript:alert(1)', 'data:image/png;base64,AAAA', 'ftp://x.com/a.png', 'https://user:pw@x.com/a.png',
+    'http://localhost/a.png', 'http://127.0.0.1/a.png', 'http://2130706433/a.png', 'http://192.168.0.1/a.png', 'http://10.1.2.3/a.png',
+    'http://[::1]/a.png', 'http://roteador/a.png', 'https://x.com/a b.png', 'https://x.com/' + 'a'.repeat(300), 'nada', 42];
+  for (const photo of badPhotos) assert.equal((await post(profile, { ...base, photo })).status, 400, String(photo));
+  assert.equal((await post(profile, { ...base, name: ' ' })).status, 400);
+  assert.equal((await post(profile, { ...base, stats: { ...STATS, wins: -1 } })).status, 400);
+  assert.equal((await post(profile, { ...base, stats: { ...STATS, best: 1e12 } })).status, 400);
+  assert.equal((await post(profile, { ...base, stats: { ...STATS, ach: 'tudo' } })).status, 400);
+  assert.equal((await post(profile, { ...base, stats: null })).status, 400);
+  assert.equal((await post(profile, { ...base, photo: '' })).status, 200);
+  assert.equal((await post(profile, { ...base, photo: 'http://i.imgur.com/x.jpg' })).status, 200);
 });
