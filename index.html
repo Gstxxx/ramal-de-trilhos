@@ -102,6 +102,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,9vw,44px);lin
 .slot{display:grid}
 .slot>.coach{height:auto;min-height:calc(2.7em + 14px)}
 .slot>.end{height:auto;max-height:calc(100dvh - 24px)}
+.slot>.end>div:first-child{flex:none}
 .end{flex-wrap:wrap;padding:12px 14px}
 .end>div:first-child{flex:1 1 200px;min-width:0}
 .end strong{font-size:clamp(20px,5.5vw,26px)}
@@ -403,6 +404,7 @@ button:disabled{opacity:.4;cursor:default}
 .wkbox{display:flex;flex-direction:column;gap:12px}
 #end.wk #endrank{order:1}
 #end.wk #again{order:2}
+#endhome{order:3}
 .wkbox label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:600;color:var(--muted)}
 .wkbox input{min-width:0;font:600 16px var(--body);color:var(--ink);background:var(--tile);border:2px solid var(--line);border-radius:8px;padding:9px 10px}
 .wkbox input:focus{outline:none;border-color:var(--draw)}
@@ -456,6 +458,7 @@ button:disabled{opacity:.4;cursor:default}
 .hub .three .hcard{text-align:center}
 .three .hcard b{font-size:16px;letter-spacing:.02em}
 .three .hcard small{font-size:11.5px}
+@media (min-height:760px){.hub{gap:14px;padding-top:calc(24px + env(safe-area-inset-top))}.hplay{padding:22px 18px 22px 20px}.two .hcard{padding:16px 14px}.three .hcard{padding:16px 4px 14px}.hcard i{font-size:28px}}
 @media (max-height:700px){.hub{gap:9px}.hplay{padding:12px 14px 12px 16px}.logo{font-size:clamp(46px,14vw,64px)}}
 /* ajustes */
 .setlist{display:flex;flex-direction:column;gap:8px}
@@ -1709,13 +1712,13 @@ function weekChrome(on){
   const sc=$('pts').closest('.score');
   if(sc.classList.contains('wk')!==on){
     sc.classList.toggle('wk',on); $('wkline').hidden=$('stakebox').hidden=!on;
-    $('ptslab').textContent=on?'Se terminar agora':'Pontos';
+    $('ptslab').textContent=on?'Se terminar já':'Pontos';
   }
   return on;
 }
 function weekHud(){
   const r=ch.res, done=ended(), c=counts(), pe=$('pts'), sc=pe.closest('.score');
-  $('ptslab').textContent=!done?'Se terminar agora':r?(r.result==='win'?'Prêmio':'Aposta perdida'):'Conferindo…';
+  $('ptslab').textContent=!done?'Se terminar já':r?(r.result==='win'?'Prêmio':'Aposta perdida'):'Conferindo…';
   pe.textContent=!done||(solved&&!r)?brl(weekProj()):r&&r.result==='win'?brl(r.payout):'−'+brl(ch.stake);
   $('stake').textContent=brl(ch.stake);
   // barra do caminho: só o que o jogador assentou (as peças dadas já começam no lugar)
@@ -1936,7 +1939,7 @@ function hubUI(){
   $('hubme').setAttribute('aria-label',(nm?'Perfil de '+nm:'Criar perfil')+'. '+$('hubsub').textContent);
   // mapa do dia
   const dr=dailyRec(), s=statsLoad(), stk=dailyStreak(s);
-  $('hubdailysub').textContent=(dr&&dr.done?(dr.won?`✓ Jogado · ${num(dr.score)} pts`:'✓ Jogado · descarrilou'):mode==='daily'&&!ended()?'Em andamento':'Não jogado · '+LVNAME[dailyInfo(today()).lvl])
+  $('hubdailysub').textContent=(dr&&dr.done?(dr.won?`✓ Jogado · ${num(dr.score)} pts`:'✓ Jogado · descarrilou'):mode==='daily'&&!ended()||dailyPaused()?'Em andamento':'Não jogado · '+LVNAME[dailyInfo(today()).lvl])
     +(stk?` · 🔥 ${stk} dia${stk>1?'s':''}`:'');
   $('hubdailydot').hidden=!!(dr&&dr.done);
   // semanal
@@ -1959,6 +1962,8 @@ function hubRail(){
   for(let x=0;x<10;x++) g+=`<g transform="translate(${x} 0)"><path class="bl" d="${t[0]}"/><path class="sl" d="${t[0]}"/><path class="rl" d="${t[1]}"/><path class="rl" d="${t[2]}"/></g>`;
   r.innerHTML=g+`<g class="hubtrain"><g transform="translate(-1.27 .5)">${COACH}</g><g transform="translate(-.65 .5)">${TENDER}</g><g transform="translate(0 .5)">${LOCO}</g></g>`;
 }
+// mapa do dia começado e deixado de lado (o slot fica guardado até terminar)
+function dailyPaused(){ const d=slotLoad('daily'); return !!(d&&d.ch&&d.ch.day===today()&&d.started&&!d.lost&&!d.winInfo) }
 function nextMap(){ const up=levelUp(); if(up) lvlWins=0; fresh(up?lvl+1:lvl) }
 $('hubplay').onclick=()=>{
   play('click'); const k=hubKind();
