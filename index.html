@@ -104,6 +104,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,9vw,44px);lin
 
 .stage{grid-area:stage;position:relative;min-height:max(240px,min(calc(100vw - 32px),528px,calc(100dvh - 430px)))}
 #board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:var(--display)}
+#isoboard{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .panel{grid-area:panel;display:flex;flex-direction:column;gap:10px}
 .slot{min-height:98px;display:grid}
 .slot>.coach,.slot>.end{height:auto;min-height:98px}
@@ -405,7 +406,7 @@ button:disabled{opacity:.4;cursor:default}
 
   <div class="score"><span class="lab2">Pontos</span><span id="pts">0</span></div>
 
-  <div class="stage"><svg id="board" role="img" aria-label="Malha do quebra-cabeça de trilhos"></svg></div>
+  <div class="stage"><svg id="board" role="img" aria-label="Malha do quebra-cabeça de trilhos"></svg><canvas id="isoboard" role="img" aria-label="Malha do quebra-cabeça de trilhos em perspectiva isométrica" hidden></canvas></div>
   <div class="lifebar"><div id="lives" role="img" aria-label="3 vidas"></div></div>
 
   <div class="panel">
@@ -431,6 +432,7 @@ button:disabled{opacity:.4;cursor:default}
           <button type="button" id="how">Como jogar</button>
           <button type="button" id="snd" aria-pressed="true">Som ✓</button>
           <button type="button" id="autox" aria-pressed="false" title="Marca ✕ nas casas livres quando a linha ou coluna fica completa">Auto-✕</button>
+          <button type="button" id="vis" aria-pressed="false" title="Troca o desenho da malha entre o plano clássico e a maquete isométrica">Visual: clássico</button>
           <button type="button" id="new" class="primary">Novo mapa</button>
         </div>
       </div>
@@ -461,6 +463,7 @@ button:disabled{opacity:.4;cursor:default}
 </div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
+<script src="iso.js"></script>
 <script>
 //CORE-START
 const N=1,E=2,S=4,W=8, DIRS=[N,E,S,W];
@@ -696,7 +699,7 @@ const TUT=[
 ];
 const TS=()=>TUT[tut.lesson].steps;
 const KEY='ramal-v3', GEN=9, NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
-const svg=$('board');
+const svg=$('board'), isoCv=$('isoboard');
 let P,n=5,lvl=0,seed=1,pm,marks,given,solved=false,raf=0;
 let tut=null,note='',flash=[],fx=[],prevPm=null,prevOk=null,winAnim=false;
 let lives=3,elapsed=0,mapPts=0,run=0,mistakes=0,hintsUsed=0,scored=new Set(),lost='',started=false,winInfo=null,best=0,prevLives=3,lvlWins=0;
@@ -1083,6 +1086,7 @@ function trackG(x,y,mask,cls,st,fresh){
   return `<g transform="translate(${x} ${y})" class="${cls}"${st}><g${fresh?' class="new"':''}><path class="bl" d="${t[0]}"/><path class="sl" d="${t[0]}"/><path class="rl" d="${t[1]}"/><path class="rl" d="${t[2]}"/></g></g>`;
 }
 function render(){
+  if(isoOn()) return renderIso();
   const size=n+VBX; svg.setAttribute('viewBox',`${VB0} ${VB0} ${size} ${size}`);
   svg.classList.toggle('won',solved); svg.classList.toggle('lost',!!lost);
   const c=counts(),{rc,cc}=c, order=new Map(); P.lines.forEach(L=>L.path.forEach((i,k)=>{ if(!order.has(i)) order.set(i,[L,k]) }));
@@ -1154,10 +1158,34 @@ function render(){
   fx=[];
   svg.innerHTML=h;
   prevPm=pm.slice(); prevOk=ok;
+  coachUI(c);
+}
+function coachUI(c){
   const el=$('coach'); el.textContent='';
   if(tut){const b=document.createElement('b'); b.textContent=`Passo ${tut.step+1}/${TS().length}`; el.appendChild(b)}
   el.appendChild(document.createTextNode(coachText(c)));
 }
+// Visual isométrico (iso.js): o mesmo estado, desenhado num canvas em perspectiva. As regras das placas
+// (verde quando fecha, clank ao fechar) são as mesmas do SVG acima.
+let isoLook=false;
+const isoOn=()=>isoLook&&!!window.ISO&&ISO.ok;
+function renderIso(){
+  const c=counts(), ok={}; let popped=false;
+  for(let k=0;k<n;k++) for(const [key,want,have,hid,cw,ch] of [['c'+k,P.cols[k],c.cc[k],P.hc[k],P.cv[k],c.cv[k]],['r'+k,P.rows[k],c.rc[k],P.hr[k],P.rv[k],c.rv[k]]]){
+    const st=!hid&&have===want&&(cw<0||ch===cw)?'ok':''; ok[key]=st; if(prevOk&&prevOk[key]!==st&&st) popped=true }
+  if(popped&&!solved) play('ok');
+  ISO.render({P,n,pm,given,marks,c,ok,solved,lost:!!lost,winAnim,ended:ended(),reduced:reduced(),
+    focus:focus&&focus.note===note&&!ended()?{row:focus.row,k:focus.k}:null,
+    step:tut&&!solved?TS()[tut.step].cells:null, check:checkHl&&!ended()?checkHl:null,
+    flash, fx, route:trainRoute});
+  flash=[]; fx=[]; prevPm=pm.slice(); prevOk=ok;
+  coachUI(c);
+}
+function visApply(){
+  const on=isoOn(); svg.toggleAttribute('hidden',on); isoCv.toggleAttribute('hidden',!on); if(window.ISO) ISO.setActive(on);
+  $('vis').textContent='Visual: '+(isoLook?'isométrico':'clássico'); $('vis').setAttribute('aria-pressed',String(isoLook));
+}
+if(window.ISO) ISO.attach({host:svg.parentNode,canvas:isoCv,styleEl:svg});
 
 // Trem da vitória: locomotiva, tênder e vagão seguem o trilho pela distância percorrida.
 // Arranca devagar, corre, desacelera ao chegar no túnel e entra nele inteiro.
@@ -1232,20 +1260,21 @@ function runTrain(){
   // o quadro da vitória sobe quando o trem entra no túnel, junto com o apito
   $('end').style.setProperty('--endd',Math.max(1700,trainAt(rs[main],rs[main].mouth)-250).toFixed(0)+'ms');
   trainSnd=trainSound(rs[main]);
-  rs.forEach((r,l)=>runLine(r,$('train'+(l||'')),l===main));
+  if(isoOn()) ISO.trainStart();
+  rs.forEach((r,l)=>runLine(r,$('train'+(l||'')),l===main,l));
 }
-function runLine(r,train,isMain){
-  const t0=performance.now();
-  const cars=CARS.map(([gap,h])=>{ const e=document.createElementNS(NS,'g'); e.setAttribute('class','car'); e.innerHTML=h; svg.insertBefore(e,train); return [gap,e] });
+function runLine(r,train,isMain,l){
+  const t0=performance.now(), iso=isoOn();
+  const cars=iso?[]:CARS.map(([gap,h])=>{ const e=document.createElementNS(NS,'g'); e.setAttribute('class','car'); e.innerHTML=h; svg.insertBefore(e,train); return [gap,e] });
   const place=(e,d)=>{ const q=routeXY(r,d); e.setAttribute('transform',`translate(${q[0]} ${q[1]}) rotate(${q[2]*180/Math.PI})`); e.setAttribute('opacity',Math.max(0,Math.min(1,(r.mouth+.22-d)/.32))); return q };
   let last=t0,pos=0,beat=0;
   (function tick(now){
     const t=Math.min(now-t0,r.D), d=headAt(r,t), rate=Math.max(.55,r.vf(d));
     if(isMain&&trainSnd){ if(muted) stopTrainSnd(); else try{ trainSnd.ch.playbackRate.setTargetAtTime(rate,AC.currentTime,.05) }catch(e){} }
-    const q=place(train,d); for(const [gap,e] of cars) place(e,d-gap);
+    const q=iso?null:place(train,d); if(iso) ISO.trainHead(l,d); else for(const [gap,e] of cars) place(e,d-gap);
     // uma baforada por batida do chug: o ritmo da fumaça acompanha o do som
     pos+=Math.min(.1,(now-last)/1000)*rate; last=now;
-    const b=Math.floor((pos-CHUG_B0)/CHUG_BEAT)+1; if(b>beat){ beat=b; if(d<r.mouth-.1) puff(q[0],q[1],q[2],train) }
+    const b=Math.floor((pos-CHUG_B0)/CHUG_BEAT)+1; if(b>beat){ beat=b; if(d<r.mouth-.1){ if(iso) ISO.trainPuff(l,rate); else puff(q[0],q[1],q[2],train) } }
     if(t<r.D){ const id=requestAnimationFrame(tick); if(isMain) raf=id } else if(isMain){ trainSnd=null; play('fanfare') }
   })(t0);
 }
@@ -1253,6 +1282,7 @@ function runLine(r,train,isMain){
 // entrada por toque / mouse
 let drag=null;
 function pointAt(ev){
+  if(isoOn()) return ISO.pointAt(ev.clientX,ev.clientY);
   const m=svg.getScreenCTM(); if(!m) return null;
   return new DOMPoint(ev.clientX,ev.clientY).matrixTransform(m.inverse());
 }
@@ -1268,19 +1298,23 @@ function explain(p){
   const cw=(row?P.rv:P.cv)[k]; if(cw>=0) note+=` Curvas: ${(row?c.rv:c.cv)[k]} de ${cw}.`;
   focus={row,k,note}; play('click'); after(false);
 }
-svg.addEventListener('pointerdown',ev=>{
+function onDown(ev){
   audio();
   if(ended()) return; const i=cellAt(ev);
   if(i<0){ const p=pointAt(ev); if(p) explain(p); return }
-  ev.preventDefault(); try{svg.setPointerCapture(ev.pointerId)}catch(e){}
+  ev.preventDefault(); try{ev.currentTarget.setPointerCapture(ev.pointerId)}catch(e){}
   drag={last:i,moved:false};
-});
-svg.addEventListener('pointermove',ev=>{
+}
+function onMove(ev){
   if(!drag||ended()) return; const i=cellAt(ev); if(i<0||i===drag.last) return;
   let changed=false,guard=0;
+  // no isométrico as casas são losangos: o passo segue o eixo dominante até o ponto exato do dedo,
+  // senão um arraste que corta o vértice entre duas casas liga pela casa errada
+  const p=isoOn()?pointAt(ev):null;
   while(drag&&drag.last!==i&&guard++<20){
     const lr=(drag.last/n)|0,lc=drag.last%n,tr=(i/n)|0,tc=i%n;
-    const d=Math.abs(tc-lc)>=Math.abs(tr-lr)?(tc>lc?E:W):(tr>lr?S:N);
+    const d=p?(Math.abs(p.x-lc-.5)>=Math.abs(p.y-lr-.5)?(p.x>lc+.5?E:W):(p.y>lr+.5?S:N))
+      :Math.abs(tc-lc)>=Math.abs(tr-lr)?(tc>lc?E:W):(tr>lr?S:N);
     const nx=step(drag.last,d,n); if(nx<0) break;
     const r=connect(drag.last,nx,d);
     if(r!==0){changed=true; started=true}
@@ -1288,15 +1322,19 @@ svg.addEventListener('pointermove',ev=>{
     if(r<0) drag=null; // um deslize custa no máximo uma vida
   }
   if(changed){ applyAutoX(); after(true) }
-});
+}
 function endDrag(ev){
   if(!drag) return; const d=drag; drag=null;
   if(!d.moved&&!ended()&&ev.type==='pointerup'){ tap(d.last); after(true) }
 }
-svg.addEventListener('pointerup',endDrag);
-svg.addEventListener('pointercancel',endDrag);
-// iOS ignora touch-action em SVG: sem isto o arraste rola a página e o toque duplo dá zoom
-['touchstart','touchmove'].forEach(t=>svg.addEventListener(t,e=>{ if(e.cancelable) e.preventDefault() },{passive:false}));
+for(const el of [svg,isoCv]){
+  el.addEventListener('pointerdown',onDown);
+  el.addEventListener('pointermove',onMove);
+  el.addEventListener('pointerup',endDrag);
+  el.addEventListener('pointercancel',endDrag);
+  // iOS ignora touch-action em SVG: sem isto o arraste rola a página e o toque duplo dá zoom
+  ['touchstart','touchmove'].forEach(t=>el.addEventListener(t,e=>{ if(e.cancelable) e.preventDefault() },{passive:false}));
+}
 
 $('hint').onclick=()=>{
   if(ended()) return;
@@ -1316,6 +1354,7 @@ $('check').onclick=check;
 $('snd').onclick=()=>{ muted=!muted; try{localStorage.setItem(KEY+'-mute',muted?'1':'')}catch(e){} sndLabel(); if(muted){try{silentEl&&silentEl.pause()}catch(e){}} else {unlocked=false; unlock()} play('fanfare') };
 function sndLabel(){ $('snd').textContent=muted?'Sem som':'Som ✓'; $('snd').setAttribute('aria-pressed',String(!muted)) }
 $('autox').onclick=()=>{ autoX=!autoX; try{localStorage.setItem(KEY+'-autox',autoX?'1':'')}catch(e){} autoxLabel(); play('click'); if(autoX&&P){ applyAutoX(); after(false) } };
+$('vis').onclick=()=>{ isoLook=!isoLook; try{localStorage.setItem(KEY+'-vis',isoLook?'iso':'')}catch(e){} winAnim=false; visApply(); play('click'); if(P) render() };
 function autoxLabel(){ $('autox').textContent=autoX?'Auto-✕ ligado':'Auto-✕ desligado'; $('autox').setAttribute('aria-pressed',String(autoX)) }
 const RK=KEY+'-rank';
 const rkId=()=>{ let id=''; try{ id=localStorage.getItem(RK+'-id')||'' }catch(e){} if(!id){ id=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()); try{localStorage.setItem(RK+'-id',id)}catch(e){} } return id };
@@ -1697,8 +1736,8 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) save() })
 
 function start(data){
   let st=data&&data.lvl!==undefined&&data.seed?data:null, seen=false;
-  try{ best=+localStorage.getItem(KEY+'-best')||0; muted=!!localStorage.getItem(KEY+'-mute'); autoX=!!localStorage.getItem(KEY+'-autox'); if(!st) st=JSON.parse(localStorage.getItem(KEY)||'null'); seen=!!localStorage.getItem(KEY+'-tut')||!!localStorage.getItem('ramal-v2-tut') }catch(e){}
-  sndLabel(); autoxLabel(); sfxFetch();
+  try{ best=+localStorage.getItem(KEY+'-best')||0; muted=!!localStorage.getItem(KEY+'-mute'); autoX=!!localStorage.getItem(KEY+'-autox'); isoLook=localStorage.getItem(KEY+'-vis')==='iso'; if(!st) st=JSON.parse(localStorage.getItem(KEY)||'null'); seen=!!localStorage.getItem(KEY+'-tut')||!!localStorage.getItem('ramal-v2-tut') }catch(e){}
+  sndLabel(); autoxLabel(); visApply(); sfxFetch();
   if(metaStart()) return; // link de desafio ou modo especial em andamento
   if(st&&LV[st.lvl]&&st.seed) newGame(st.lvl,st.seed,st);
   else if(!seen) startTutorial();
