@@ -664,12 +664,37 @@ function buildPuzzle(n,seed,extra,cfg){
 // hid = placas ocultas, st = estações, sh = pontes/curvas, cv = placas de curva, fu = casas por tanque, cr = cruzamentos, ln = linhas
 const LV=[{n:5,x:.3,t:120,ob:.3},{n:6,x:.2,t:210,ob:.25,hid:2,st:2},{n:7,x:.1,t:300,ob:.2,hid:2,st:2,sh:3,cv:3},{n:8,x:0,t:480,ob:.15,hid:3,st:2,sh:3,cv:3,fu:6,cr:1},
   {n:8,x:0,t:540,ob:.12,hid:2,st:2,sh:2,cv:2,fu:6,cr:1,ln:2}];
+// Tutorial em lições: cada uma é um mapa feito à mão que apresenta uma mecânica nova.
+// lines: caminhos (casa repetida = cruzamento); deco enfeita o mapa; steps: trechos guiados, na ordem.
+const lesson=(name,n,lines,deco,steps)=>({name,n,steps,build(){ const p=puzzleFromLines(n,lines.map(L=>({...L,path:[...L.path]}))); if(deco) deco(p); return p }});
 const TUT=[
- {cells:[8,9],t:'O trem sai da locomotiva verde e precisa chegar ao túnel. Arraste o dedo da peça de entrada até a casa ao lado, como o círculo azul mostra.'},
- {cells:[9,5,1],t:'Cada placa mostra trilhos colocados / necessários. A linha de baixo é 0/0: ali não vai trilho. A segunda coluna está em 1/3, então o trilho sobe. Arraste até o topo.'},
- {cells:[1,2,3],t:'A linha de cima está em 1/3. Arraste para a direita até o canto.'},
- {cells:[3,7],t:'Falta ligar na peça de saída. Arraste do canto para baixo.'}
+ lesson('O básico',4,[{path:[8,9,5,1,2,3,7],startDir:W,endDir:E}],null,[
+  {cells:[8,9],t:'O trem sai da locomotiva verde e precisa chegar ao túnel. Arraste o dedo da peça de entrada até a casa ao lado, como o círculo azul mostra.'},
+  {cells:[9,5,1],t:'Cada placa mostra trilhos colocados / necessários. A linha de baixo é 0/0: ali não vai trilho. A segunda coluna está em 1/3, então o trilho sobe. Arraste até o topo.'},
+  {cells:[1,2,3],t:'A linha de cima está em 1/3. Arraste para a direita até o canto.'},
+  {cells:[3,7],t:'Falta ligar na peça de saída. Arraste do canto para baixo.'}]),
+ lesson('Obstáculos',5,[{path:[10,11,6,7,8,13,18,19],startDir:W,endDir:E}],p=>{ p.cell[12]=MONTE; p.cell[16]=p.cell[17]=RIO; p.cell[0]=p.cell[1]=CASA },[
+  {cells:[10,11,6],t:'Rio, montanha e casa bloqueiam: ali nunca vai trilho. A montanha está no meio do caminho, então desvie por cima.'},
+  {cells:[6,7,8],t:'Dica: um toque numa casa marca ✕ onde você já sabe que não vai trilho. Siga pela linha de cima até a terceira coluna.'},
+  {cells:[8,13,18,19],t:'Desça contornando a montanha e saia pelo túnel, sem passar pelo rio.'}]),
+ lesson('Estação e placa oculta',5,[{path:[1,6,11,12,13,8,9],startDir:N,endDir:E}],p=>{ p.cell[12]=EST; p.hc[3]=1 },[
+  {cells:[1,6,11],t:'A bandeira amarela é uma estação: o trem tem que passar por ela. Desça duas casas pela segunda coluna.'},
+  {cells:[11,12,13],t:'Passe pela estação. Repare na placa ?: ela esconde a conta da coluna, e você descobre pelas outras placas.'},
+  {cells:[13,8,9],t:'Suba e saia pelo túnel à direita.'}]),
+ lesson('Ponte, curva e placa de curva',5,[{path:[5,6,7,12,17,18,19],startDir:W,endDir:E}],p=>{ p.cell[6]=PONTE; p.cell[7]=CURVA; p.rv[1]=1; p.cv[2]=2 },[
+  {cells:[5,6,7],t:'O selo = é ponte: ali o trilho é reto. O selo de curva obriga uma curva. Atravesse a ponte e faça a curva.'},
+  {cells:[7,12,17],t:'Placa com dois números: o de baixo conta as curvas da linha ou coluna. A terceira coluna pede 2 curvas: desça e vire de novo.'},
+  {cells:[17,18,19],t:'Agora é só seguir reto até o túnel.'}]),
+ lesson('Combustível e cruzamento',5,[{path:[10,11,12,13,8,7,12,17,18,19],startDir:W,endDir:E}],p=>{ p.cell[8]=POSTO; p.K=5 },[
+  {cells:[10,11,12,13],t:'A bomba vermelha é um posto: o trem anda no máximo 5 casas seguidas sem passar por um (veja Tanque em cima). Vá reto até a quarta coluna.'},
+  {cells:[13,8,7],t:'Suba até o posto para abastecer e volte uma casa para a esquerda.'},
+  {cells:[7,12,17],t:'O ✚ tracejado é cruzamento: o caminho passa por ele duas vezes, reto, e a casa conta 2 nas placas. Desça atravessando o trilho que você já fez.'},
+  {cells:[17,18,19],t:'Siga até o túnel antes do tanque acabar.'}]),
+ lesson('Duas linhas',5,[{path:[5,6,7,8,3],startDir:W,endDir:N},{path:[22,17,18,13,14],startDir:S,endDir:E}],null,[
+  {cells:[5,6,7,8,3],t:'No Mestre+ são duas locomotivas: cada uma vai ao túnel da sua cor, e as placas contam os trilhos das duas. Leve a verde pela segunda linha e suba até o túnel dela.'},
+  {cells:[22,17,18,13,14],t:'Agora a amarela: suba, vire, suba de novo e chegue ao túnel dela.'}])
 ];
+const TS=()=>TUT[tut.lesson].steps;
 const KEY='ramal-v3', GEN=9, NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
 const svg=$('board');
 let P,n=5,lvl=0,seed=1,pm,marks,given,solved=false,raf=0;
@@ -804,11 +829,11 @@ function lvlUI(){
   $('lvlnext').textContent=tut?'':mode!=='run'?modeNext():lvl>=TOP?'nível máximo':levelUp()?'subindo!':`${WINS_UP-Math.min(lvlWins,WINS_UP)} vitória${WINS_UP-lvlWins===1?'':'s'} pra ${LVNAME[lvl+1]}`;
 }
 function fresh(level,sameSeed){ if(mode!=='run') return exitMode(); if(lost){ run=0; level=0; lvlWins=0; extra=0; streak=0; sameSeed=false } newGame(level,sameSeed?seed:0) }
-function startTutorial(){
+function startTutorial(k){
   if(lost) run=0;
-  tut={step:0}; n=4; P=puzzleFromPath(4,[8,9,5,1,2,3,7],W,E); reset();
+  k=k|0; const L=TUT[k]; tut={lesson:k,step:0}; n=L.n; P=L.build(); reset();
   lvlUI();
-  $('mapno').textContent='Tutorial · 4×4';
+  $('mapno').textContent=`Lição ${k+1}/${TUT.length} · ${L.name}`;
   after(false);
 }
 function endTutorial(){ try{localStorage.setItem(KEY+'-tut','1')}catch(e){} newGame(0) }
@@ -955,7 +980,7 @@ function rulesText(){
 }
 function coachText(c){
   if(note) return note;
-  if(tut) return TUT[tut.step].t;
+  if(tut) return TS()[tut.step].t;
   // depois do Fácil o básico já é conhecido: o orientador abre com as regras extras do mapa
   if(!started) return ((lvl?'Arraste das pontas que piscam até o túnel; toque numa placa para ver a conta. ':'Arraste o dedo a partir das pontas que piscam até o túnel. Cada placa mostra trilhos colocados / necessários na linha ou coluna; toque nela para ver. Um toque numa casa marca ✕, dois toques anotam trilho. Errar um trecho custa uma vida. ')+rulesText()).trim();
   return `Faltam ${P.total-c.placed} casas com trilho. Placa verde quer dizer linha ou coluna completa, e o ✕ claro mostra onde não cabe mais.`;
@@ -977,7 +1002,7 @@ function hud(){
   if(le.dataset.v!==lives+'/'+prevLives+'/'+extra&&!animating){
     if(lives<prevLives&&!tut){ goneUntil=performance.now()+1100; try{ navigator.vibrate&&navigator.vibrate([60,40,160]) }catch(e){} }
     le.innerHTML=tut?'':h; le.dataset.v=lives+'/'+prevLives+'/'+extra; le.dataset.l=lives }
-  $('fuelbox').hidden=tut||!P.K; $('fuel').textContent=P.K+' casas';
+  $('fuelbox').hidden=!P.K; $('fuel').textContent=P.K+' casas';
   if(tut){ $('lives').innerHTML=''; $('lives').dataset.v=''; $('time').textContent='–'; $('time').className='' }
   else{
     const left=Math.max(0,Math.ceil(LV[lvl].t-elapsed/1000));
@@ -994,10 +1019,10 @@ function after(animate){
     solved=true; justWon=animate; winAnim=animate&&!reduced();
     if(tut){try{localStorage.setItem(KEY+'-tut','1')}catch(e){}} else if(!winInfo) award();
   }
-  if(tut){let s=0; while(s<TUT.length&&segDone(TUT[s].cells)) s++; tut.step=Math.min(s,TUT.length-1)}
+  if(tut){const T=TS(); let s=0; while(s<T.length&&segDone(T[s].cells)) s++; tut.step=Math.min(s,T.length-1)}
   render(); hud(); lvlUI(); prevLives=lives; save();
   const end=$('end'); end.hidden=!ended(); $('coachbox').hidden=ended(); end.classList.toggle('lose',!!lost);
-  if(solved&&tut){ $('endtitle').textContent='Você entendeu'; $('enddetail').textContent='Agora valem vidas, tempo e pontos.'; $('next').textContent='Jogar o nível Fácil'; $('again').hidden=true; $('endrank').hidden=true }
+  if(solved&&tut){ const last=tut.lesson>=TUT.length-1; $('endtitle').textContent=last?'Você entendeu':`Lição ${tut.lesson+1} de ${TUT.length}`; $('enddetail').textContent=last?'Agora valem vidas, tempo e pontos.':`Próxima: ${TUT[tut.lesson+1].name}.`; $('next').textContent=last?'Jogar o nível Fácil':'Próxima lição'; $('again').hidden=true; $('endrank').hidden=true }
   else if(solved){
     const w=winInfo||{gain:0,tb:0,lb:0,pb:0,stars:1};
     $('endtitle').textContent='Linha concluída '+'★'.repeat(w.stars)+'☆'.repeat(3-w.stars);
@@ -1065,7 +1090,7 @@ function render(){
   for(let i=0;i<n*n;i++){const x=i%n,y=(i/n)|0; if(isObs(P.cell[i])) h+=`<g transform="translate(${x} ${y})">${OBS[P.cell[i]]}</g>`; else if(given[i]) h+=`<rect class="given" x="${x}" y="${y}" width="1" height="1"/>`; else if((x+y)%2) h+=`<rect class="tile" x="${x}" y="${y}" width="1" height="1"/>`;
     if(P.cell[i]===EST) h+=`<rect class="stn" x="${x}" y="${y}" width="1" height="1"/>`;
     if(P.cell[i]===CRUZ) h+=`<path class="crz" d="M${x+.5} ${y+.12}V${y+.88}M${x+.12} ${y+.5}H${x+.88}"/>`}
-  const stepCells=tut&&!solved?TUT[tut.step].cells:null;
+  const stepCells=tut&&!solved?TS()[tut.step].cells:null;
   if(focus&&focus.note===note&&!ended()) h+=focus.row?`<rect class="rowhl" x="0" y="${focus.k}" width="${n}" height="1"/>`:`<rect class="rowhl" x="${focus.k}" y="0" width="1" height="${n}"/>`;
   if(stepCells) for(const i of stepCells) h+=`<rect class="hl" x="${i%n}" y="${(i/n)|0}" width="1" height="1"/>`;
   let g=''; for(let k=1;k<n;k++) g+=`M${k} 0V${n}M0 ${k}H${n}`;
@@ -1130,7 +1155,7 @@ function render(){
   svg.innerHTML=h;
   prevPm=pm.slice(); prevOk=ok;
   const el=$('coach'); el.textContent='';
-  if(tut){const b=document.createElement('b'); b.textContent=`Passo ${tut.step+1}/${TUT.length}`; el.appendChild(b)}
+  if(tut){const b=document.createElement('b'); b.textContent=`Passo ${tut.step+1}/${TS().length}`; el.appendChild(b)}
   el.appendChild(document.createTextNode(coachText(c)));
 }
 
@@ -1358,7 +1383,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ menuSet(false); $
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='z'&&!e.target.closest?.('input,textarea,[contenteditable]')&&$('rankmodal').hidden&&$('sheetmodal').hidden){ e.preventDefault(); undo() }
 });
-$('next').onclick=()=>{play('click'); if(tut) return endTutorial(); const up=levelUp(); if(up) lvlWins=0; fresh(up?lvl+1:lvl)};
+$('next').onclick=()=>{play('click'); if(tut) return tut.lesson<TUT.length-1?startTutorial(tut.lesson+1):endTutorial(); const up=levelUp(); if(up) lvlWins=0; fresh(up?lvl+1:lvl)};
 $('again').onclick=()=>{play('click'); if(mode==='challenge'){ run=0; return newGame(ch.lvl,ch.seed) } fresh(lvl,true)};
 $('how').onclick=()=>{play('click'); if(tut) return endTutorial(); if(mode!=='run') exitMode(); startTutorial()};
 
