@@ -205,6 +205,40 @@ function buildPuzzle(n,seed,extra,cfg){
 const LV=[{n:5,x:.3,t:120,ob:.3},{n:6,x:.2,t:210,ob:.25,hid:2,st:2},{n:7,x:.1,t:300,ob:.2,hid:2,st:2,sh:3,cv:3},{n:8,x:0,t:480,ob:.15,hid:3,st:2,sh:3,cv:3,fu:6,cr:1},
   {n:8,x:0,t:540,ob:.12,hid:2,st:2,sh:2,cv:2,fu:6,cr:1,ln:2}];
 
+// Semanal (R$ virtuais): dinheiro de mentira, competição da semana entre amigos. Nada se compra, nada se saca.
+// As mesmas regras valem no jogo (projeção ao vivo) e no api/week.js (que paga de verdade... em R$ de mentira).
+const WEEK={
+  START:1000,                  // saldo de cada jogador na primeira ação da semana
+  STAKES:[50,100,250,500],     // apostas fixas; "Tudo" aposta o saldo inteiro
+  LEVEL_MULT:[1.3,1.6,2,2.5,3],// multiplicador por nível (Fácil .. Mestre+)
+  TIME_MIN:.8, TIME_MAX:1.3,   // fator de tempo: 1.3 terminando na hora, caindo em linha reta até 0.8 sem tempo sobrando
+  ERR_MULT:[1,.85,.7],         // fator por erros: 0, 1 e 2 (com 3 erros as vidas acabam e a aposta se perde)
+  GRACE:60,                    // segundos depois do tempo do nível até uma rodada aberta expirar (perdida)
+  SLACK:5,                     // segundos de tolerância de rede ao conferir o tempo de uma vitória
+};
+// fatores do prêmio: lm nível, tm tempo, em erros; m = lm·tm·em, prêmio = aposta × m
+function weekMult(lvl,secs,errors){
+  const T=LV[lvl].t, left=Math.max(0,Math.min(1,1-secs/T)), e=Math.max(0,Math.min(WEEK.ERR_MULT.length-1,errors|0));
+  const lm=WEEK.LEVEL_MULT[lvl], tm=WEEK.TIME_MIN+(WEEK.TIME_MAX-WEEK.TIME_MIN)*left, em=WEEK.ERR_MULT[e];
+  return {lm,tm,em,m:lm*tm*em};
+}
+const weekPayout=(stake,lvl,secs,errors)=>Math.round(stake*weekMult(lvl,secs,errors).m);
+// Semana de segunda 00:00 a domingo 23:59 no horário de Brasília (UTC-3, sem horário de verão).
+// Chave = semana ISO da data em Brasília, ex. '2026-W50'. weekEnd = instante (ms UTC) em que essa semana fecha.
+const BRT=3*3600e3;
+function weekKey(ms){
+  const d=new Date((ms==null?Date.now():ms)-BRT); d.setUTCHours(0,0,0,0);
+  d.setUTCDate(d.getUTCDate()+3-(d.getUTCDay()+6)%7); // quinta-feira da mesma semana decide o ano ISO
+  const y=d.getUTCFullYear(), wk=Math.floor((d-Date.UTC(y,0,1))/864e5/7)+1;
+  return y+'-W'+String(wk).padStart(2,'0');
+}
+function weekEnd(ms){
+  const d=new Date((ms==null?Date.now():ms)-BRT); d.setUTCHours(0,0,0,0);
+  d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7+7); // próxima segunda 00:00 em Brasília
+  return d.getTime()+BRT;
+}
+
 if(typeof module!=='undefined'&&module.exports) module.exports={N,E,S,W,DIRS,DX,DY,OPP,pop,mulberry32,outsideDirs,step,shuf,
   RIO,MONTE,CASA,EST,PONTE,CURVA,POSTO,CRUZ,isObs,MASKS,TRACK,RETO,CURVO,isCurve,X4,wt,
-  makePath,traceOK,solve,puzzleFromLines,puzzleFromPath,decorate,candidate,buildPuzzle,LV};
+  makePath,traceOK,solve,puzzleFromLines,puzzleFromPath,decorate,candidate,buildPuzzle,LV,
+  WEEK,weekMult,weekPayout,weekKey,weekEnd};
