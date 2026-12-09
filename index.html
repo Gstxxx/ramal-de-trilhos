@@ -84,6 +84,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,9vw,44px);lin
 .heart{fill:var(--signal);stroke:var(--signal);stroke-width:2}
 .heart.off{fill:none;stroke:var(--line)}
 #time.low{color:var(--signal)}
+.hud:has(#fuelbox:not([hidden])){grid-template-columns:1fr 1fr 1fr}
 .hud{grid-template-columns:1fr 1fr}
 #pts{display:inline-block}
 .reward{position:fixed;inset:0;z-index:50;pointer-events:none;display:grid;place-items:center;overflow:hidden}
@@ -239,6 +240,7 @@ button:disabled{opacity:.4;cursor:default}
 #board .bdg circle{fill:var(--lamp);stroke:var(--board);stroke-width:.025}
 #board .bdg path{fill:var(--on-solid);stroke:var(--on-solid);stroke-width:.025;stroke-linejoin:round;stroke-linecap:round}
 #board .bdg.k5 circle,#board .bdg.k6 circle{fill:var(--ink)}
+#board .bdg.k7 circle{fill:var(--signal)}
 #board .bdg .ln{fill:none;stroke:var(--bg);stroke-width:.035}
 #board .bdg.on circle{fill:var(--go)}
 #board .bdg.on .ln{stroke:var(--on-solid)}
@@ -307,6 +309,7 @@ button:disabled{opacity:.4;cursor:default}
   <dl class="hud">
     <div class="timebox"><dt>Tempo</dt><dd id="time">0:00</dd></div>
     <div><dt>Recorde</dt><dd id="best">0</dd></div>
+    <div id="fuelbox" hidden><dt>Tanque</dt><dd id="fuel"></dd></div>
   </dl>
 
   <div class="score"><span class="lab2">Pontos</span><span id="pts">0</span></div>
@@ -361,7 +364,8 @@ function step(i,d,n){const r=((i/n)|0)+DY[d],c=i%n+DX[d];return(r<0||c<0||r>=n||
 function shuf(a,rand){for(let k=a.length-1;k>0;k--){const j=rand()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a}
 // tipos de casa (P.cell): 1 rio, 2 montanha, 3 casa = obstáculos, nunca levam trilho
 // 4 estação: o trem tem que passar por ela; 5 ponte: trilho reto; 6 curva: trilho em curva
-const RIO=1,MONTE=2,CASA=3,EST=4,PONTE=5,CURVA=6, isObs=k=>k>=RIO&&k<=CASA;
+// 7 posto de combustível: o trem anda no máximo P.K casas seguidas sem passar por um
+const RIO=1,MONTE=2,CASA=3,EST=4,PONTE=5,CURVA=6,POSTO=7, isObs=k=>k>=RIO&&k<=CASA;
 const MASKS=[0,N|S,E|W,N|E,N|W,S|E,S|W], TRACK=MASKS.slice(1), RETO=[N|S,E|W], CURVO=[N|E,N|W,S|E,S|W];
 const isCurve=m=>m===(N|E)||m===(N|W)||m===(S|E)||m===(S|W);
 
@@ -384,9 +388,10 @@ function makePath(n,rand){
 }
 
 function traceOK(p,m,total){
-  const n=p.n; let cur=p.start,inDir=p.startDir,cnt=0;
+  const n=p.n; let cur=p.start,inDir=p.startDir,cnt=0,run=0;
   for(let g=0;g<=n*n;g++){
     const k=m[cur]; if(pop(k)!==2||!(k&inDir)) return false; cnt++;
+    if(p.K){ run=p.cell[cur]===POSTO?0:run+1; if(run>p.K) return false }
     const out=k&~inDir;
     if(cur===p.end&&out===p.endDir) return cnt===total;
     const nx=step(cur,out,n); if(nx<0) return false;
@@ -440,7 +445,7 @@ function puzzleFromPath(n,path,startDir,endDir){
     rows[(i/n)|0]++; cols[i%n]++;
   });
   const fixed=new Uint8Array(n*n); fixed[start]=sol[start]; fixed[end]=sol[end];
-  return {n,path,sol,rows,cols,start,end,startDir,endDir,total:path.length,fixed,hints:2,cell:new Uint8Array(n*n),hr:new Uint8Array(n),hc:new Uint8Array(n),rv:new Array(n).fill(-1),cv:new Array(n).fill(-1)};
+  return {n,path,sol,rows,cols,start,end,startDir,endDir,total:path.length,fixed,hints:2,cell:new Uint8Array(n*n),hr:new Uint8Array(n),hc:new Uint8Array(n),rv:new Array(n).fill(-1),cv:new Array(n).fill(-1),K:0};
 }
 // enfeita o tabuleiro com as mecânicas do nível (cfg) antes de conferir a unicidade
 function decorate(p,rand,cfg){
@@ -458,6 +463,18 @@ function decorate(p,rand,cfg){
   const inner=shuf(p.path.filter(i=>i!==p.start&&i!==p.end&&!cell[i]),rand);
   if(cfg.st) for(const i of inner.splice(0,cfg.st)) cell[i]=EST;
   if(cfg.sh) for(const i of inner.splice(0,cfg.sh)) cell[i]=isCurve(sol[i])?CURVA:PONTE;
+  if(cfg.fu){
+    // postos ao longo do caminho, um a cada K/2..K casas; o K mostrado é o maior trecho sem posto
+    const path=p.path,L=path.length,ok=k=>k>0&&k<L-1&&!cell[path[k]];
+    for(let last=-1;L-1-last>cfg.fu;){
+      const hi=Math.min(L-2,last+cfg.fu+1),lo=last+1+Math.ceil(cfg.fu/2);
+      let k=lo+(rand()*(hi-lo+1)|0); while(k>last&&!ok(k)) k--; if(k<=last) break;
+      cell[path[k]]=POSTO; last=k;
+    }
+    let run=0; for(const i of path){ run=cell[i]===POSTO?0:run+1; p.K=Math.max(p.K,run) }
+    // um posto fora do caminho, pra não entregar o traçado
+    const off=[...sol.keys()].filter(i=>!sol[i]&&!cell[i]); if(off.length) cell[off[rand()*off.length|0]]=POSTO;
+  }
   const ks=shuf([...Array(2*n).keys()],rand);
   if(cfg.hid) for(const k of ks.splice(0,cfg.hid)) (k<n?p.hr:p.hc)[k%n]=1;
   // placas de curva: segundo número com quantas curvas a linha/coluna tem
@@ -503,15 +520,15 @@ function buildPuzzle(n,seed,extra,cfg){
 //CORE-END
 
 // mecânicas por nível: ob = fração das casas livres com obstáculo
-// hid = placas ocultas, st = estações, sh = pontes/curvas, cv = placas de curva
-const LV=[{n:5,x:.3,t:120,ob:.3},{n:6,x:.2,t:210,ob:.25,hid:2,st:2},{n:7,x:.1,t:300,ob:.2,hid:2,st:2,sh:3,cv:3},{n:8,x:0,t:480,ob:.15,hid:3,st:2,sh:3,cv:3}];
+// hid = placas ocultas, st = estações, sh = pontes/curvas, cv = placas de curva, fu = casas por tanque
+const LV=[{n:5,x:.3,t:120,ob:.3},{n:6,x:.2,t:210,ob:.25,hid:2,st:2},{n:7,x:.1,t:300,ob:.2,hid:2,st:2,sh:3,cv:3},{n:8,x:0,t:480,ob:.15,hid:3,st:2,sh:3,cv:3,fu:6}];
 const TUT=[
  {cells:[8,9],t:'O trem sai da locomotiva verde e precisa chegar ao túnel. Arraste o dedo da peça de entrada até a casa ao lado, como o círculo azul mostra.'},
  {cells:[9,5,1],t:'Cada placa mostra trilhos colocados / necessários. A linha de baixo é 0/0: ali não vai trilho. A segunda coluna está em 1/3, então o trilho sobe. Arraste até o topo.'},
  {cells:[1,2,3],t:'A linha de cima está em 1/3. Arraste para a direita até o canto.'},
  {cells:[3,7],t:'Falta ligar na peça de saída. Arraste do canto para baixo.'}
 ];
-const KEY='ramal-v3', GEN=6, NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
+const KEY='ramal-v3', GEN=7, NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
 const svg=$('board');
 let P,n=5,lvl=0,seed=1,pm,marks,given,solved=false,raf=0;
 let tut=null,note='',flash=[],fx=[],prevPm=null,prevOk=null,winAnim=false;
@@ -709,6 +726,7 @@ function rulesText(){
   if(has(k=>k===EST)) r.push('Casa com bandeira amarela é estação: o trem tem que passar por ela.');
   if(has(k=>k===PONTE)) r.push('Ponte (selo =) leva trilho reto.');
   if(has(k=>k===CURVA)) r.push('Selo de curva leva trilho em curva.');
+  if(P.K) r.push(`Bomba vermelha é posto: o trem anda no máximo ${P.K} casas seguidas sem passar por um.`);
   if(P.rv.some(v=>v>=0)||P.cv.some(v=>v>=0)) r.push('Placa com dois números: embaixo, as curvas que a linha ou coluna tem.');
   if(P.hr.some(v=>v)||P.hc.some(v=>v)) r.push('Placa com ? esconde quantos trilhos a linha ou coluna tem.');
   return r.join(' ');
@@ -735,6 +753,7 @@ function hud(){
   if(le.dataset.v!==lives+'/'+prevLives&&!animating){
     if(lives<prevLives&&!tut){ goneUntil=performance.now()+1100; try{ navigator.vibrate&&navigator.vibrate([60,40,160]) }catch(e){} }
     le.innerHTML=tut?'':h; le.dataset.v=lives+'/'+prevLives; le.dataset.l=lives }
+  $('fuelbox').hidden=tut||!P.K; $('fuel').textContent=P.K+' casas';
   if(tut){ $('lives').innerHTML=''; $('lives').dataset.v=''; $('time').textContent='–'; $('time').className='' }
   else{
     const left=Math.max(0,Math.ceil(LV[lvl].t-elapsed/1000));
@@ -799,7 +818,8 @@ const OBS={
 };
 // selos no canto da casa (por cima do trilho); ficam verdes quando a casa tem trilho
 const BADGE={[EST]:'<path d="M-.05 .08V-.08L.07 -.04L-.05 0"/>',[PONTE]:'<path class="ln" d="M-.075 -.035H.075M-.075 .035H.075"/>',
-  [CURVA]:'<path class="ln" d="M-.04 .08V.03A.07 .07 0 0 1 .03 -.04H.08"/>'};
+  [CURVA]:'<path class="ln" d="M-.04 .08V.03A.07 .07 0 0 1 .03 -.04H.08"/>',
+  [POSTO]:'<path d="M-.07 .08V-.07H.03V.08ZM.03 -.01H.07V.06"/>'};
 const mid=(i,d)=>[i%n+.5+DX[d]*.5,((i/n)|0)+.5+DY[d]*.5];
 const trainDur=()=>Math.max(1500,P.path.length*140);
 function trackG(x,y,mask,cls,st,fresh){
