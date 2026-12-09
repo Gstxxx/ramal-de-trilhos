@@ -156,7 +156,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,9vw,44px);lin
 .bar{display:grid;grid-template-columns:1fr 1fr auto 1fr;gap:6px}
 .bar button{font-size:14px;padding:10px 4px;white-space:nowrap}
 #snd{padding:10px 9px}
-#snd[aria-pressed="false"]{color:var(--muted);border-color:var(--line)}
+#snd[aria-pressed="false"],#autox[aria-pressed="false"]{color:var(--muted);border-color:var(--line)}
 button{font:600 15px var(--body);color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:8px;padding:10px 6px;cursor:pointer}
 button:active{transform:translateY(1px)}
 button:focus-visible{outline:3px solid var(--draw);outline-offset:2px}
@@ -313,6 +313,7 @@ button:disabled{opacity:.4;cursor:default}
           <button type="button" id="rank">🏆 Ranking</button>
           <button type="button" id="how">Como jogar</button>
           <button type="button" id="snd" aria-pressed="true">Som ✓</button>
+          <button type="button" id="autox" aria-pressed="false" title="Marca ✕ nas casas livres quando a linha ou coluna fica completa">Auto-✕</button>
           <button type="button" id="new" class="primary">Novo mapa</button>
         </div>
       </div>
@@ -633,6 +634,13 @@ function counts(){
   for(let i=0;i<n*n;i++) if(pm[i]){rc[(i/n)|0]++;cc[i%n]++;placed++}
   return {rc,cc,placed};
 }
+// Auto-✕ (opcional): linha/coluna que atingiu a placa ganha ✕ nas casas vazias. Roda só quando um trilho é assentado.
+let autoX=false;
+function applyAutoX(){
+  if(!autoX||ended()) return;
+  const {rc,cc}=counts();
+  for(let i=0;i<n*n;i++){ const r=(i/n)|0,c=i%n; if(!pm[i]&&!marks[i]&&(rc[r]>=P.rows[r]||cc[c]>=P.cols[c])) marks[i]=1 }
+}
 function isSolved(){
   const {rc,cc,placed}=counts();
   for(let k=0;k<n;k++) if(rc[k]!==P.rows[k]||cc[k]!==P.cols[k]) return false;
@@ -853,7 +861,7 @@ svg.addEventListener('pointermove',ev=>{
     drag.last=nx; drag.moved=true;
     if(r<0) drag=null; // um deslize custa no máximo uma vida
   }
-  if(changed) after(true);
+  if(changed){ applyAutoX(); after(true) }
 });
 function endDrag(ev){
   if(!drag) return; const d=drag; drag=null;
@@ -874,11 +882,13 @@ $('hint').onclick=()=>{
     fx.push({i,t:'−'+cost,c:'badfx'});
     for(const d of DIRS){const j=step(i,d,n); if(j>=0&&(P.sol[i]&d)) scored.add(edgeKey(i,j))}
   }
-  after(true);
+  applyAutoX(); after(true);
 };
 $('new').onclick=()=>{play('click');fresh(lvl)};
 $('snd').onclick=()=>{ muted=!muted; try{localStorage.setItem(KEY+'-mute',muted?'1':'')}catch(e){} sndLabel(); if(muted){try{silentEl&&silentEl.pause()}catch(e){}} else {unlocked=false; unlock()} play('fanfare') };
 function sndLabel(){ $('snd').textContent=muted?'Sem som':'Som ✓'; $('snd').setAttribute('aria-pressed',String(!muted)) }
+$('autox').onclick=()=>{ autoX=!autoX; try{localStorage.setItem(KEY+'-autox',autoX?'1':'')}catch(e){} autoxLabel(); play('click'); if(autoX&&P){ applyAutoX(); after(false) } };
+function autoxLabel(){ $('autox').textContent=autoX?'Auto-✕ ligado':'Auto-✕ desligado'; $('autox').setAttribute('aria-pressed',String(autoX)) }
 const RK=KEY+'-rank';
 const rkId=()=>{ let id=''; try{ id=localStorage.getItem(RK+'-id')||'' }catch(e){} if(!id){ id=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()); try{localStorage.setItem(RK+'-id',id)}catch(e){} } return id };
 const rkName=()=>{ try{ return localStorage.getItem(RK+'-name')||'' }catch(e){ return '' } };
@@ -931,8 +941,8 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) save() })
 
 function start(data){
   let st=data&&data.lvl!==undefined&&data.seed?data:null, seen=false;
-  try{ best=+localStorage.getItem(KEY+'-best')||0; muted=!!localStorage.getItem(KEY+'-mute'); if(!st) st=JSON.parse(localStorage.getItem(KEY)||'null'); seen=!!localStorage.getItem(KEY+'-tut')||!!localStorage.getItem('ramal-v2-tut') }catch(e){}
-  sndLabel();
+  try{ best=+localStorage.getItem(KEY+'-best')||0; muted=!!localStorage.getItem(KEY+'-mute'); autoX=!!localStorage.getItem(KEY+'-autox'); if(!st) st=JSON.parse(localStorage.getItem(KEY)||'null'); seen=!!localStorage.getItem(KEY+'-tut')||!!localStorage.getItem('ramal-v2-tut') }catch(e){}
+  sndLabel(); autoxLabel();
   if(st&&LV[st.lvl]&&st.seed) newGame(st.lvl,st.seed,st);
   else if(!seen) startTutorial();
   else newGame(0);
