@@ -417,11 +417,108 @@ button:disabled{opacity:.4;cursor:default}
 .wkbox input:focus{outline:none;border-color:var(--draw)}
 #ranklist li.gap{background:none;padding:0;justify-content:center;color:var(--muted);display:block;text-align:center}
 </style>
+<style id="hub-css">
+/* tela inicial (hub) e ajustes */
+.hub,.app{outline:none}
+.hub{max-width:560px;min-height:100%;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.hubhead{display:flex;flex-direction:column;gap:2px}
+.logo{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 10px;font-size:clamp(54px,17vw,80px);line-height:.85}
+.logo small{font-weight:600;font-size:.34em;letter-spacing:.1em;color:var(--muted)}
+.hubrail{display:block;width:100%;height:auto;overflow:visible}
+.lk .coal{fill:var(--tunnel)}
+.hubtrain{animation:hubrun 12s linear infinite}
+@keyframes hubrun{from{transform:translateX(-.5px)}to{transform:translateX(12px)}}
+@media (prefers-reduced-motion:reduce){.hubtrain{animation:none;transform:translateX(7px)}}
+.hub button{text-align:left}
+.pchip{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px;border-color:var(--line);border-radius:12px;background:var(--board)}
+.pchip .avatar{width:44px;height:44px;font-size:21px;border-width:2px}
+.pwho{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pwho b,.pwho small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pwho b{font-family:var(--display);font-weight:800;font-size:22px;line-height:1;letter-spacing:.04em}
+.pwho small{font-size:13px;font-weight:500;color:var(--muted)}
+.chev{font-size:26px;line-height:1;color:var(--muted)}
+.playcard{display:flex;flex-direction:column;border-radius:16px;background:var(--go);color:var(--on-solid);box-shadow:0 5px 0 var(--go2);overflow:hidden}
+.hplay{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"k g" "t g" "p g" "s g";align-items:center;gap:2px 12px;width:100%;padding:16px 16px 16px 18px;border:0;border-radius:0;background:none;color:inherit}
+.hplay .hk{grid-area:k;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;opacity:.92}
+.hplay b{grid-area:t;font-family:var(--display);font-weight:800;font-size:clamp(42px,12.5vw,56px);line-height:.95;letter-spacing:.03em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hpips{grid-area:p;display:flex;align-items:center;gap:5px;margin:3px 0 1px;font-size:12px;font-weight:600}
+.hpips i{width:11px;height:11px;border-radius:50%;border:2px solid currentColor}
+.hpips i.on{background:currentColor}
+.hpips span{margin-left:4px;opacity:.92}
+.hplay small{grid-area:s;font-size:14px;font-weight:500;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hplay .go{grid-area:g;width:62px;height:62px}
+.hplay .go circle{fill:var(--on-solid)}
+.hplay .go path{fill:var(--go)}
+.halt{border:0;border-top:2px solid color-mix(in srgb,var(--on-solid) 25%,transparent);border-radius:0;padding:10px 18px;font-size:14px;color:inherit;background:color-mix(in srgb,var(--go2) 45%,transparent)}
+.hgrid{display:grid;gap:10px}
+.hgrid.two{grid-template-columns:1fr 1fr}
+.hgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:12px;border-color:var(--line);border-radius:12px;background:var(--board)}
+.hcard:hover,.pchip:hover{border-color:var(--ink)}
+.hcard i{font-style:normal;font-size:24px;line-height:1.1}
+.hcard b{margin-top:4px;font-family:var(--display);font-weight:800;font-size:22px;line-height:1;letter-spacing:.04em;text-transform:uppercase}
+.hcard small{font-size:12.5px;font-weight:500;line-height:1.25;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hcard.daily{border-left:6px solid var(--lamp)}
+.hcard.week{border-left:6px solid var(--go)}
+.hdot{position:absolute;top:10px;right:10px;width:10px;height:10px;border-radius:50%;background:var(--signal)}
+.three .hcard{align-items:center;padding:10px 4px 9px}
+.hub .three .hcard{text-align:center}
+.three .hcard b{font-size:16px;letter-spacing:.02em}
+.three .hcard small{font-size:11.5px}
+@media (max-height:700px){.hub{gap:9px}.hplay{padding:12px 14px 12px 16px}.logo{font-size:clamp(46px,14vw,64px)}}
+/* ajustes */
+.setlist{display:flex;flex-direction:column;gap:8px}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;text-align:left;border-color:var(--line)}
+.tog span{display:flex;flex-direction:column;font-size:16px}
+.tog small{font-size:12px;font-weight:500;color:var(--muted)}
+.tog i{flex:none;position:relative;width:46px;height:28px;border-radius:14px;background:var(--line);transition:background .15s}
+.tog i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--board);transition:transform .15s}
+.tog[aria-pressed="true"] i{background:var(--go)}
+.tog[aria-pressed="true"] i::after{transform:translateX(18px)}
+.visrow{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:2px solid var(--line);border-radius:8px;font-weight:600}
+.seg2{display:flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg2 button{flex:1;border:0;border-radius:0;padding:8px 4px}
+.seg2 button+button{border-left:2px solid var(--ink)}
+.seg2 button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.setmore{display:flex;flex-direction:column;gap:8px}
+.setmore:empty{display:none}
+.rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:14px}
+</style>
 </head>
 <body>
-<main class="app">
+<section class="hub" id="hub" tabindex="-1" aria-labelledby="hubtitle" hidden>
+  <header class="hubhead">
+    <h1 class="logo" id="hubtitle">Ramal <small>de Trilhos</small></h1>
+    <svg class="hubrail lk" id="hubrail" viewBox="0 -.15 10 1.3" aria-hidden="true"></svg>
+  </header>
+  <button type="button" class="pchip" id="hubme"><span class="pav" id="hubav"></span><span class="pwho"><b id="hubname"></b><small id="hubsub"></small></span><span class="chev" aria-hidden="true">›</span></button>
+  <div class="playcard" id="hubplaycard">
+    <button type="button" class="hplay" id="hubplay">
+      <span class="hk" id="hubkick">Jogar</span>
+      <b id="hubttl">Fácil</b>
+      <span class="hpips" id="hubpips"></span>
+      <small id="hubpsub"></small>
+      <svg class="go" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23"/><path d="M19 14.5v19l15-9.5z"/></svg>
+    </button>
+    <button type="button" class="halt" id="hubalt" hidden></button>
+  </div>
+  <div class="hgrid two">
+    <button type="button" class="hcard daily" id="hubdaily"><i aria-hidden="true">📅</i><b>Mapa do dia</b><small id="hubdailysub"></small><span class="hdot" id="hubdailydot" hidden></span></button>
+    <button type="button" class="hcard week" id="hubweek"><i aria-hidden="true">💰</i><b>Semanal R$</b><small id="hubweeksub"></small></button>
+  </div>
+  <div class="hgrid three">
+    <button type="button" class="hcard" id="hubtut"><i aria-hidden="true">🎓</i><b>Tutorial</b><small id="hubtutsub"></small></button>
+    <button type="button" class="hcard" id="hubrank"><i aria-hidden="true">🏆</i><b>Ranking</b><small id="hubranksub"></small></button>
+    <button type="button" class="hcard" id="hubcoll"><i aria-hidden="true">🏅</i><b>Coleção</b><small id="hubcollsub"></small></button>
+    <button type="button" class="hcard" id="hubstats"><i aria-hidden="true">📊</i><b>Estatísticas</b><small id="hubstatssub"></small></button>
+    <button type="button" class="hcard" id="hubprof"><i aria-hidden="true">👤</i><b>Perfil</b><small id="hubprofsub"></small></button>
+    <button type="button" class="hcard" id="hubset"><i aria-hidden="true">⚙</i><b>Ajustes</b><small id="hubsetsub"></small></button>
+  </div>
+</section>
+<main class="app" id="play" tabindex="-1">
   <header>
     <div class="plate">
+      <button type="button" id="back" aria-label="Voltar ao início">←</button>
       <h1>Ramal</h1>
       <span class="mapno" id="mapno">Tutorial</span>
     </div>
@@ -445,7 +542,7 @@ button:disabled{opacity:.4;cursor:default}
       <div class="coach" id="coachbox"><p id="coach" aria-live="polite"></p></div>
       <div class="end" id="end" role="status" hidden>
         <div><strong id="endtitle"></strong><p id="enddetail"></p></div>
-        <div class="endbtns"><button type="button" id="again">Tentar de novo</button><button type="button" id="next">Próximo mapa</button><button type="button" id="endrank" hidden>Ver ranking</button><button type="button" id="dare" hidden>⚔ Desafiar</button></div>
+        <div class="endbtns"><button type="button" id="again">Tentar de novo</button><button type="button" id="next">Próximo mapa</button><button type="button" id="endrank" hidden>Ver ranking</button><button type="button" id="dare" hidden>⚔ Desafiar</button><button type="button" id="endhome">⌂ Início</button></div>
       </div>
     </div>
     <div class="bar">
@@ -462,9 +559,7 @@ button:disabled{opacity:.4;cursor:default}
           <button type="button" id="coll">🏅 Coleção</button>
           <button type="button" id="me">👤 Perfil</button>
           <button type="button" id="how">Como jogar</button>
-          <button type="button" id="snd" aria-pressed="true">Som ✓</button>
-          <button type="button" id="autox" aria-pressed="false" title="Marca ✕ nas casas livres quando a linha ou coluna fica completa">Auto-✕</button>
-          <button type="button" id="vis" aria-pressed="false" title="Troca o desenho da malha entre o plano clássico e a maquete isométrica">Visual: clássico</button>
+          <button type="button" id="setbtn">⚙ Ajustes</button>
           <button type="button" id="new" class="primary">Novo mapa</button>
         </div>
       </div>
@@ -492,6 +587,18 @@ button:disabled{opacity:.4;cursor:default}
     <h2 id="sheettitle"></h2>
     <div class="sheetbody" id="sheetbody"></div>
     <button type="button" id="sheetclose">Fechar</button>
+  </div>
+</div>
+<div class="modal" id="setmodal" hidden role="dialog" aria-modal="true" aria-labelledby="settitle">
+  <div class="sheet">
+    <h2 id="settitle">⚙ Ajustes</h2>
+    <div class="setlist">
+      <button type="button" class="tog" id="snd" aria-pressed="true"><span>Som<small>Trilhos, apito e efeitos</small></span><i aria-hidden="true"></i></button>
+      <button type="button" class="tog" id="autox" aria-pressed="false"><span>Auto-✕<small>Marca ✕ nas casas livres quando a linha ou coluna fecha</small></span><i aria-hidden="true"></i></button>
+      <div class="visrow"><span id="vislab">Visual da malha</span><div class="seg2" role="group" aria-labelledby="vislab"><button type="button" id="vis-c" aria-pressed="true">Clássico</button><button type="button" id="vis-i" aria-pressed="false">Isométrico</button></div></div>
+    </div>
+    <div class="setmore" id="setmore"></div>
+    <button type="button" id="setclose">Fechar</button>
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -674,7 +781,14 @@ function startTutorial(k){
   $('mapno').textContent=`Lição ${k+1}/${TUT.length} · ${L.name}`;
   after(false);
 }
-function endTutorial(){ try{localStorage.setItem(KEY+'-tut','1')}catch(e){} newGame(0) }
+// fim (ou pulo) do tutorial: volta à partida guardada, se houver; senão começa no Fácil
+function savedRun(){ try{ const st=JSON.parse(localStorage.getItem(KEY)||'null'); return st&&LV[st.lvl]&&st.seed?st:null }catch(e){ return null } }
+function endTutorial(){
+  try{localStorage.setItem(KEY+'-tut','1')}catch(e){}
+  const st=savedRun();
+  if(st&&!st.lost) return newGame(st.lvl,st.seed,st);
+  run=0; lvlWins=0; extra=0; streak=0; newGame(0);
+}
 
 let counting=false;
 function showGain(g){
@@ -807,18 +921,40 @@ const segDone=cells=>cells.every((c,k)=>!k||linked(cells[k-1],c));
 
 const OBNAME={[RIO]:'um rio',[MONTE]:'uma montanha',[CASA]:'uma casa'};
 // regras extras que aparecem neste mapa
-function rulesText(){
-  const has=k=>P.cell.some(v=>k(v)), r=[];
-  if(P.lines.length>1) r.push('Duas linhas: cada locomotiva vai ao túnel da sua cor, e as placas contam os trilhos das duas.');
+function rulesText(){ return rulesList().join(' ') }
+function rulesList(all){
+  const has=k=>all||P.cell.some(v=>k(v)), r=[];
+  if(all||P.lines.length>1) r.push('Duas linhas: cada locomotiva vai ao túnel da sua cor, e as placas contam os trilhos das duas.');
   if(has(isObs)) r.push('Rio, montanha e casa bloqueiam: ali nunca vai trilho.');
   if(has(k=>k===EST)) r.push('Casa com bandeira amarela é estação: o trem tem que passar por ela.');
   if(has(k=>k===PONTE)) r.push('Ponte (selo =) leva trilho reto.');
   if(has(k=>k===CURVA)) r.push('Selo de curva leva trilho em curva.');
   if(has(k=>k===CRUZ)) r.push('No ✚ tracejado o caminho se cruza: passa reto duas vezes, e a casa conta 2 nas placas.');
-  if(P.K) r.push(`Bomba vermelha é posto: o trem anda no máximo ${P.K} casas seguidas sem passar por um.`);
-  if(P.rv.some(v=>v>=0)||P.cv.some(v=>v>=0)) r.push('Placa com dois números: embaixo, as curvas que a linha ou coluna tem.');
-  if(P.hr.some(v=>v)||P.hc.some(v=>v)) r.push('Placa com ? esconde quantos trilhos a linha ou coluna tem.');
-  return r.join(' ');
+  if(all||P.K) r.push(`Bomba vermelha é posto: o trem anda no máximo ${all?'algumas':P.K} casas seguidas sem passar por um.`);
+  if(all||P.rv.some(v=>v>=0)||P.cv.some(v=>v>=0)) r.push('Placa com dois números: embaixo, as curvas que a linha ou coluna tem.');
+  if(all||P.hr.some(v=>v)||P.hc.some(v=>v)) r.push('Placa com ? esconde quantos trilhos a linha ou coluna tem.');
+  return r;
+}
+const RULES=['Arraste o dedo a partir das pontas que piscam, saindo da locomotiva, até o túnel.',
+  'Cada placa mostra trilhos colocados / necessários na linha ou coluna. Toque nela para ver a conta.',
+  'Um toque numa casa marca ✕ (ali não vai trilho); dois toques seguidos anotam um trilho.',
+  'Errar um trecho custa uma vida. São 3 por mapa, e o relógio corre desde o primeiro trilho.',
+  'Dica assenta a próxima peça certa e custa pontos. Checar aponta linhas e colunas que já não fecham. Desfazer volta ✕ e anotações.',
+  'Cada trecho vale 100 × o nível, e vencer soma bônus de tempo, vidas e sem erros. 3 vitórias num nível sobem para o próximo; 3 seguidas dão uma vida extra.'];
+// regras em folha: na tela inicial, todas as peças; no jogo, as do mapa atual primeiro
+function openRules(inPlay){
+  play('click');
+  const b=sheet(inPlay?'ⓘ Este mapa':'Como jogar'), list=(h,items)=>{ if(!items.length) return; const ul=el('ul','rules'); for(const t of items) ul.appendChild(el('li','',t)); b.append(el('h3','',h),ul) };
+  if(inPlay&&!tut){
+    if(mode==='week'&&ch) b.appendChild(el('p','wkfake',`Aposta de ${brl(ch.stake)} (R$ virtuais) no ${LVNAME[lvl]}: o prêmio cai com o relógio e a cada erro; sem dicas.`));
+    if(mode==='run') b.appendChild(el('p','muted',lvl>=TOP?'Nível máximo.':levelUp()?'Subindo de nível!':`${WINS_UP-Math.min(lvlWins,WINS_UP)} vitória${WINS_UP-lvlWins===1?'':'s'} pra ${LVNAME[lvl+1]}.`));
+    else b.appendChild(el('p','muted',mapLabel()+' · '+modeNext()));
+    list('Neste mapa',rulesList());
+  }
+  list('Básico',RULES);
+  if(!inPlay) list('Peças especiais',rulesList(true));
+  if(inPlay&&mode==='week'&&ch) b.appendChild(weekRules());
+  if(!tut){ const t=el('button','','🎓 Fazer o tutorial'); t.type='button'; t.onclick=()=>{ $('sheetmodal').hidden=true; if(mode!=='run'&&!exitMode()) return; startTutorial(); setScreen('play') }; b.appendChild(t) }
 }
 function coachText(c){
   if(note) return note;
@@ -866,7 +1002,7 @@ function after(animate){
   if(tut){const T=TS(); let s=0; while(s<T.length&&segDone(T[s].cells)) s++; tut.step=Math.min(s,T.length-1)}
   render(); hud(); lvlUI(); prevLives=lives; save();
   const end=$('end'); end.hidden=!ended(); $('coachbox').hidden=ended(); end.classList.toggle('lose',!!lost);
-  if(solved&&tut){ const last=tut.lesson>=TUT.length-1; $('endtitle').textContent=last?'Você entendeu':`Lição ${tut.lesson+1} de ${TUT.length}`; $('enddetail').textContent=last?'Agora valem vidas, tempo e pontos.':`Próxima: ${TUT[tut.lesson+1].name}.`; $('next').textContent=last?'Jogar o nível Fácil':'Próxima lição'; $('again').hidden=true; $('endrank').hidden=true }
+  if(solved&&tut){ const last=tut.lesson>=TUT.length-1; $('endtitle').textContent=last?'Você entendeu':`Lição ${tut.lesson+1} de ${TUT.length}`; $('enddetail').textContent=last?'Agora valem vidas, tempo e pontos.':`Próxima: ${TUT[tut.lesson+1].name}.`; $('next').textContent=last?(savedRun()&&!savedRun().lost?'Voltar à partida':'Jogar o nível Fácil'):'Próxima lição'; $('again').hidden=true; $('endrank').hidden=true }
   else if(solved){
     const w=winInfo||{gain:0,tb:0,lb:0,pb:0,stars:1};
     $('endtitle').textContent='Linha concluída '+'★'.repeat(w.stars)+'☆'.repeat(3-w.stars);
@@ -885,6 +1021,7 @@ function after(animate){
   $('undo').disabled=ended()||!undoStack.length;
   $('check').disabled=ended();
   if(winAnim) runTrain(); else if(justWon) play('arrive');
+  if(screen==='hub') hubUI();
 }
 
 const O=.13;
@@ -1024,7 +1161,7 @@ function renderIso(){
 }
 function visApply(){
   const on=isoOn(); svg.toggleAttribute('hidden',on); isoCv.toggleAttribute('hidden',!on); if(window.ISO) ISO.setActive(on);
-  $('vis').textContent='Visual: '+(isoLook?'isométrico':'clássico'); $('vis').setAttribute('aria-pressed',String(isoLook));
+  $('vis-c').setAttribute('aria-pressed',String(!isoLook)); $('vis-i').setAttribute('aria-pressed',String(isoLook));
 }
 if(window.ISO) ISO.attach({host:svg.parentNode,canvas:isoCv,styleEl:svg});
 
@@ -1193,10 +1330,12 @@ $('new').onclick=()=>{play('click');fresh(lvl)};
 $('undo').onclick=undo;
 $('check').onclick=check;
 $('snd').onclick=()=>{ muted=!muted; try{localStorage.setItem(KEY+'-mute',muted?'1':'')}catch(e){} sndLabel(); if(muted){try{silentEl&&silentEl.pause()}catch(e){}} else {unlocked=false; unlock()} play('fanfare') };
-function sndLabel(){ $('snd').textContent=muted?'Sem som':'Som ✓'; $('snd').setAttribute('aria-pressed',String(!muted)) }
+function sndLabel(){ $('snd').setAttribute('aria-pressed',String(!muted)) }
 $('autox').onclick=()=>{ autoX=!autoX; try{localStorage.setItem(KEY+'-autox',autoX?'1':'')}catch(e){} autoxLabel(); play('click'); if(autoX&&P){ applyAutoX(); after(false) } };
-$('vis').onclick=()=>{ isoLook=!isoLook; try{localStorage.setItem(KEY+'-vis',isoLook?'iso':'')}catch(e){} winAnim=false; visApply(); play('click'); if(P) render() };
-function autoxLabel(){ $('autox').textContent=autoX?'Auto-✕ ligado':'Auto-✕ desligado'; $('autox').setAttribute('aria-pressed',String(autoX)) }
+function setVis(on){ if(on===isoLook) return; isoLook=on; try{localStorage.setItem(KEY+'-vis',isoLook?'iso':'')}catch(e){} winAnim=false; visApply(); play('click'); if(P&&screen==='play') render() }
+$('vis-c').onclick=()=>setVis(false);
+$('vis-i').onclick=()=>setVis(true);
+function autoxLabel(){ $('autox').setAttribute('aria-pressed',String(autoX)) }
 const RK=KEY+'-rank';
 const rkId=()=>{ let id=''; try{ id=localStorage.getItem(RK+'-id')||'' }catch(e){} if(!id){ id=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()); try{localStorage.setItem(RK+'-id',id)}catch(e){} } return id };
 const rkName=()=>{ try{ return localStorage.getItem(RK+'-name')||'' }catch(e){ return '' } };
@@ -1264,9 +1403,9 @@ const menuSet=open=>{ $('menupop').hidden=!open; $('menubtn').setAttribute('aria
 $('menubtn').onclick=e=>{ e.stopPropagation(); menuSet($('menupop').hidden) };
 $('menupop').addEventListener('click',e=>{ if(e.target.closest('#how,#new')) menuSet(false) });
 document.addEventListener('click',e=>{ if(!e.target.closest('.menu')) menuSet(false) });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ menuSet(false); $('rankmodal').hidden=true; $('sheetmodal').hidden=true } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ menuSet(false); $('rankmodal').hidden=true; $('sheetmodal').hidden=true; $('setmodal').hidden=true } });
 document.addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='z'&&!e.target.closest?.('input,textarea,[contenteditable]')&&$('rankmodal').hidden&&$('sheetmodal').hidden){ e.preventDefault(); undo() }
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='z'&&!e.target.closest?.('input,textarea,[contenteditable]')&&screen==='play'&&$('rankmodal').hidden&&$('sheetmodal').hidden&&$('setmodal').hidden){ e.preventDefault(); undo() }
 });
 $('next').onclick=()=>{play('click'); if(tut) return tut.lesson<TUT.length-1?startTutorial(tut.lesson+1):endTutorial();
   if(mode==='week') return ch&&ch.fin&&!ch.res?weekSend(ch):openWeek(); // sem resposta do servidor: tenta de novo
@@ -1297,6 +1436,7 @@ function enterMode(m,info,saved){
   if(mode==='run'&&!tut) save(); // guarda a partida normal antes de sair dela
   setMode(m); ch=info; run=0; lvlWins=0; extra=0; streak=0;
   newGame(info.lvl,info.seed,saved);
+  setScreen('play');
   return true;
 }
 function exitMode(){
@@ -1319,7 +1459,7 @@ function readLink(){
 function metaStart(){
   applyLook();
   const link=readLink();
-  if(link){ setMode('challenge'); ch=link; newGame(link.lvl,link.seed); return true }
+  if(link){ setMode('challenge'); ch=link; newGame(link.lvl,link.seed); openedLink=true; return true }
   let m=''; try{ m=localStorage.getItem(KEY+'-mode')||'' }catch(e){}
   const s=m==='challenge'||m==='daily'||m==='week'?slotLoad(m):null;
   if(s&&s.ch&&LV[s.ch.lvl]&&s.ch.seed&&modeAlive(m,s.ch)){ setMode(m); ch=s.ch; newGame(s.ch.lvl,s.ch.seed,s); if(m==='week') weekCheck(); return true }
@@ -1639,6 +1779,8 @@ async function weekSend(c){
   if(d.last&&d.last.roundId===c.roundId) c.res={...d.last,balance:d.balance,rank:d.rank,broke:d.broke};
   else if(d.status===409&&d.balance!==undefined) c.res={result:'lose',reason:'fechada',payout:0,stake:c.stake,balance:d.balance,rank:d.rank,broke:d.broke};
   else c.err=(d.error||'Não deu pra falar com o servidor.')+' Seu resultado fica guardado aqui; tente de novo.';
+  if(c.res) wkViewSave({week:c.week,...c.res});
+  if(screen==='hub') hubUI();
   if(ch!==c||mode!=='week') return;
   save(); hud(); weekEndUI();
 }
@@ -1723,7 +1865,7 @@ function weekPicker(box,w){
     const r=await api('/api/week',{action:'start',id:rkId(),token:rkTok(),name:rkName(),stake,lvl:lv});
     go.disabled=false;
     if(r.error){ msg.textContent=r.error; if(r.round||r.broke){ toast(r.error); openWeek() } return }
-    play('click'); weekEnter(r.round,r);
+    wkViewSave(r); play('click'); weekEnter(r.round,r);
   };
   box.append(el('h3','','Aposta'),sg,el('h3','','Nível'),lg,prev);
   if(nf) box.appendChild(nf.wrap);
@@ -1734,7 +1876,7 @@ async function openWeek(){
   const b=sheet('💰 Semanal R$'), req=++weekReq, box=el('div','wkbox');
   b.append(el('p','wkfake',`Dinheiro de mentira: R$ virtuais só pra competir com os amigos. Nada se compra, nada se saca. Todo mundo começa a semana com ${brl(WEEK.START)}.`),box);
   box.appendChild(el('p','muted','Abrindo a carteira…'));
-  const d=await weekGet();
+  const d=await weekGet(); wkViewSave(d);
   if(req!==weekReq||$('sheetmodal').hidden) return;
   box.textContent='';
   if(d.error){ box.appendChild(el('p','muted','Não deu pra abrir a carteira: '+d.error)) }
@@ -1767,12 +1909,132 @@ async function weekRank(){
 $('weekbtn').onclick=openWeek;
 //META-END
 
+//HUB-START — tela inicial: cartões para jogar, modos e menus; ← no jogo volta para cá com a partida guardada
+let screen='play', openedLink=false;
+const WV=KEY+'-wkview'; // última carteira semanal vista (saldo, posição), para o cartão da tela inicial
+const wkView=()=>{ try{ return JSON.parse(localStorage.getItem(WV)||'null') }catch(e){ return null } };
+function wkViewSave(d){ if(!d||d.error||d.balance===undefined) return; try{ localStorage.setItem(WV,JSON.stringify({week:d.week||(wkView()||{}).week||weekKey(),balance:d.balance,rank:d.rank||0,broke:!!d.broke,at:Date.now()})) }catch(e){} }
+let wkFetchAt=0;
+async function hubWeekRefresh(){
+  if(!wkView()||Date.now()-wkFetchAt<60e3) return; // só para quem já jogou o semanal
+  wkFetchAt=Date.now(); const d=await weekGet();
+  if(!d.error){ wkViewSave(d); if(screen==='hub') hubUI() }
+}
+function setScreen(s){
+  screen=s; document.body.dataset.screen=s;
+  $('hub').hidden=s!=='hub'; $('play').hidden=s!=='play';
+  if(s==='hub'){ drag=null; if(window.ISO) ISO.setActive(false); hubUI(); hubWeekRefresh() }
+  else{ visApply(); if(P) render() }
+  window.scrollTo(0,0);
+}
+const weekPending=()=>mode==='week'&&!!ch&&!!ch.fin&&!ch.res;
+// o que o cartão Jogar continua: o tutorial, um modo especial em andamento, ou a partida normal
+const hubKind=()=>tut?'tut':mode!=='run'&&(!ended()||weekPending())?'mode':'run';
+function goHub(){
+  if(!weekLeave()) return; // semanal valendo: confirma e perde a aposta
+  save(); play('click'); setScreen('hub');
+  try{ $('hub').focus({preventScroll:true}) }catch(e){}
+}
+function runInfo(){
+  if(mode==='run'&&!tut) return {lvl,seed,pts:run+mapPts,wins:lvlWins,lost,won:solved,started};
+  const st=savedRun(); if(!st) return null;
+  return {lvl:st.lvl,seed:st.seed,pts:(st.run||0)+(st.mapPts||0),wins:st.lvlWins||0,lost:st.lost,won:!!st.winInfo,started:st.started};
+}
+const num=v=>(+v||0).toLocaleString('pt-BR');
+function hubUI(){
+  const k=hubKind(), alt=$('hubalt'), pips=$('hubpips'); let kick='Jogar',ttl='',sub='',ph='',altTxt='';
+  if(k==='tut'){ const L=TUT[tut.lesson]; kick=tut.lesson||tut.step||solved?'Continuar o tutorial':'Começar pelo tutorial'; ttl='Lição '+(tut.lesson+1);
+    sub=`${L.name} · ${tut.lesson+1} de ${TUT.length}`; altTxt=savedRun()?'Pular e voltar à partida':'Pular o tutorial' }
+  else if(k==='mode'){
+    if(mode==='daily'){ kick='Continuar'; ttl='Mapa do dia'; sub=LVNAME[lvl]+' · uma tentativa valendo ranking' }
+    else if(mode==='challenge'){ kick='Continuar o desafio'; ttl=LVNAME[lvl]; sub='Mapa nº '+String(seed).padStart(5,'0')+(ch&&ch.t?` · ${ch.by||'Meta'}: ${fmt(ch.t)}`:'') }
+    else { kick='Semanal R$'; ttl=weekPending()?'Resultado':brl(ch.stake); sub=weekPending()?'Conferindo com o servidor…':LVNAME[lvl]+' · relógio correndo' }
+    altTxt='Ir para a partida normal';
+  } else {
+    const r=runInfo(), L=r?r.lvl:0;
+    if(!r){ kick='Jogar'; ttl=LVNAME[0]; sub='Nova partida' }
+    else if(r.lost){ kick='Nova partida'; ttl=LVNAME[0]; sub=`A última: ${num(r.pts)} pontos · ${r.lost==='tempo'?'tempo esgotado':'descarrilou'}` }
+    else{
+      const up=r.won&&L<TOP&&r.wins>=WINS_UP;
+      kick=r.won?'Próximo mapa':r.started?'Continuar':'Jogar'; ttl=up?LVNAME[L+1]+' ▲':LVNAME[L];
+      sub=(r.won?'':'Mapa nº '+String(r.seed).padStart(5,'0')+' · ')+num(r.pts)+' pontos';
+      if(L<TOP&&!up){ for(let j=0;j<WINS_UP;j++) ph+=`<i class="${j<r.wins?'on':''}"></i>`; ph+=`<span>${WINS_UP-Math.min(r.wins,WINS_UP)} vitória${WINS_UP-r.wins===1?'':'s'} pra ${LVNAME[L+1]}</span>` }
+    }
+  }
+  $('hubkick').textContent=kick; $('hubttl').textContent=ttl; $('hubpsub').textContent=sub; pips.innerHTML=ph; pips.hidden=!ph;
+  alt.textContent=altTxt; alt.hidden=!altTxt;
+  $('hubplay').setAttribute('aria-label',`${kick}: ${ttl}. ${sub}`);
+  // jogador
+  const nm=rkName(), wv=wkView(), wkOk=wv&&wv.week===weekKey();
+  $('hubav').replaceChildren(avatar(nm||'?',myPhoto()));
+  $('hubname').textContent=nm||'Maquinista';
+  $('hubsub').textContent=nm?`Recorde ${num(best)}`+(wkOk?` · Semanal ${brl(wv.balance)}`:''):'Toque para criar seu perfil';
+  $('hubme').setAttribute('aria-label',(nm?'Perfil de '+nm:'Criar perfil')+'. '+$('hubsub').textContent);
+  // mapa do dia
+  const dr=dailyRec(), s=statsLoad(), stk=dailyStreak(s);
+  $('hubdailysub').textContent=(dr&&dr.done?(dr.won?`✓ Jogado · ${num(dr.score)} pts`:'✓ Jogado · descarrilou'):mode==='daily'&&!ended()?'Em andamento':'Não jogado · '+LVNAME[dailyInfo(today()).lvl])
+    +(stk?` · 🔥 ${stk} dia${stk>1?'s':''}`:'');
+  $('hubdailydot').hidden=!!(dr&&dr.done);
+  // semanal
+  $('hubweeksub').textContent=weekLive()?'Rodada valendo':!wv?'Aposte R$ virtuais':!wkOk?`Nova semana · ${brl(WEEK.START)}`
+    :brl(wv.balance)+(wv.rank?` · ${wv.rank}º`:'')+(wv.broke?' · 💥 quebrou':'');
+  // menores
+  $('hubtutsub').textContent=tut?`Lição ${tut.lesson+1}/${TUT.length}`:`${TUT.length} lições`;
+  $('hubranksub').textContent=best?'Recorde '+num(best):'Geral, dia, semana';
+  $('hubcollsub').textContent=`${achOf(s).length}/${ACH.length} conquistas`;
+  $('hubstatssub').textContent=`${num(statWins(s))} vitória${statWins(s)===1?'':'s'}`;
+  $('hubprofsub').textContent=nm||'Criar perfil';
+  $('hubsetsub').textContent=(muted?'Sem som':'Som')+' · '+(isoLook?'Isométrico':'Clássico');
+  hubRail();
+}
+// trilho com o trem da coleção (locomotiva e trilho escolhidos) correndo sob o título
+function hubRail(){
+  const l=lookLoad(), r=$('hubrail'), key=l.loco+'/'+l.skin; if(r.dataset.k===key) return;
+  r.dataset.k=key; r.dataset.loco=l.loco; r.dataset.skin=l.skin;
+  const t=trackPaths(E|W); let g='';
+  for(let x=0;x<10;x++) g+=`<g transform="translate(${x} 0)"><path class="bl" d="${t[0]}"/><path class="sl" d="${t[0]}"/><path class="rl" d="${t[1]}"/><path class="rl" d="${t[2]}"/></g>`;
+  r.innerHTML=g+`<g class="hubtrain"><g transform="translate(-1.27 .5)">${COACH}</g><g transform="translate(-.65 .5)">${TENDER}</g><g transform="translate(0 .5)">${LOCO}</g></g>`;
+}
+function nextMap(){ const up=levelUp(); if(up) lvlWins=0; fresh(up?lvl+1:lvl) }
+$('hubplay').onclick=()=>{
+  play('click'); const k=hubKind();
+  if(k==='run'){
+    if(mode!=='run'&&!exitMode()) return; // modo especial já encerrado: volta à partida normal
+    if(ended()) nextMap();
+  }
+  setScreen('play');
+};
+$('hubalt').onclick=()=>{
+  play('click');
+  if(tut) endTutorial(); else if(!exitMode()) return;
+  setScreen('play');
+};
+$('hubdaily').onclick=()=>{ const was=mode==='daily'; openDaily(); if(was&&!(dailyRec()||{}).done) setScreen('play') }; // em andamento: só volta ao mapa
+$('hubweek').onclick=openWeek;
+$('hubtut').onclick=()=>{ play('click'); if(!tut){ if(mode!=='run'&&!exitMode()) return; startTutorial() } setScreen('play') };
+$('hubrank').onclick=()=>openRank('all');
+$('hubcoll').onclick=openColl;
+$('hubstats').onclick=openStats;
+$('hubprof').onclick=openMe;
+$('hubme').onclick=openMe;
+$('hubset').onclick=()=>openSettings();
+$('back').onclick=goHub;
+$('endhome').onclick=goHub;
+function openSettings(){
+  menuSet(false); play('click');
+  const m=$('setmore'); m.textContent='';
+  const btn=(txt,fn,cls)=>{ const b=el('button',cls||'',txt); b.type='button'; b.onclick=()=>{ $('setmodal').hidden=true; fn() }; m.appendChild(b) };
+  btn('Como jogar',()=>openRules());
+  $('setmodal').hidden=false;
+}
+//HUB-END
+
 let lastTick=performance.now(),tk=0,lastBeep=-1;
 setInterval(()=>{
   const now=performance.now(),dt=now-lastTick; lastTick=now;
   // semanal: o tempo vem do relógio de parede desde a aposta (o do servidor não para com a aba escondida)
   if(mode==='week'&&ch&&!tut&&started&&!ended()) elapsed=Math.max(0,Date.now()-ch.t0l);
-  else{ if(tut||!started||ended()||document.hidden) return; elapsed+=Math.min(dt,1000) }
+  else{ if(tut||!started||ended()||document.hidden||screen!=='play') return; elapsed+=Math.min(dt,1000) }
   if(elapsed>=LV[lvl].t*1000){ elapsed=LV[lvl].t*1000; drag=null; lose('tempo'); after(false) }
   else{ hud(); const left=Math.ceil(LV[lvl].t-elapsed/1000); if(left<=10&&left!==lastBeep){lastBeep=left; play('tick')} }
   if(++tk%20===0) save();
@@ -1783,10 +2045,12 @@ function start(data){
   let st=data&&data.lvl!==undefined&&data.seed?data:null, seen=false;
   try{ best=+localStorage.getItem(KEY+'-best')||0; muted=!!localStorage.getItem(KEY+'-mute'); autoX=!!localStorage.getItem(KEY+'-autox'); isoLook=localStorage.getItem(KEY+'-vis')==='iso'; if(!st) st=JSON.parse(localStorage.getItem(KEY)||'null'); seen=!!localStorage.getItem(KEY+'-tut')||!!localStorage.getItem('ramal-v2-tut') }catch(e){}
   sndLabel(); autoxLabel(); visApply(); sfxFetch();
-  if(metaStart()) return; // link de desafio ou modo especial em andamento
+  // abre direto no jogo quando há partida em andamento (ou link de desafio); senão, na tela inicial
+  if(metaStart()) return setScreen(openedLink||!ended()?'play':'hub'); // link de desafio ou modo especial em andamento
   if(st&&LV[st.lvl]&&st.seed) newGame(st.lvl,st.seed,st);
   else if(!seen) startTutorial();
   else newGame(0);
+  setScreen(!tut&&started&&!ended()?'play':'hub');
 }
 window.claude?.hot?.snapshot?.(()=>state());
 if(window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
