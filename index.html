@@ -278,7 +278,7 @@ button:disabled{opacity:.4;cursor:default}
 </style>
 <style id="meta-css">
 /* meta: desafio, mapa do dia, estatísticas, conquistas, perfil */
-#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;max-width:min(92vw,420px);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#toast{white-space:pre-line;position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;max-width:min(92vw,420px);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .end .vs{margin:10px 0 0;font-size:15px;font-weight:600}
 .tabs{display:flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden;flex:none}
 .tabs button{flex:1;border:0;border-radius:0;padding:7px 4px}
@@ -304,6 +304,38 @@ button:disabled{opacity:.4;cursor:default}
 .recent .ok{color:var(--go);font-weight:600}
 .recent .ko{color:var(--signal);font-weight:600}
 .recent small{color:var(--muted);white-space:nowrap}
+/* coleção: locomotivas e trilhos desbloqueados por conquistas, aplicados na malha via data-loco / data-skin */
+[data-loco="vermelha"]{--loco1:#c7321f;--loco2:#8e2213}
+[data-loco="azul"]{--loco1:#2a62d6;--loco2:#173f96}
+[data-loco="preta"]{--loco1:#30363d;--loco2:#14181c}
+[data-loco="dourada"]{--loco1:#d9a520;--loco2:#9c7410}
+[data-skin="madeira"]{--sk-bl:#c9b48a;--sk-sl:#6b4a2b;--sk-rl:#4a3826}
+[data-skin="ferrugem"]{--sk-bl:#b9a796;--sk-sl:#5c4033;--sk-rl:#a0522d}
+[data-skin="neon"]{--sk-bl:#1d2b3a;--sk-sl:#18d4c8;--sk-rl:#ff4fd8}
+[data-skin="ouro"]{--sk-bl:#e8dcb0;--sk-sl:#8a6a2a;--sk-rl:#c99a10}
+#board .boiler,#board .roof,.lk .boiler,.lk .roof{fill:var(--loco1,var(--go))}
+#board .cabr,.lk .cabr{fill:var(--loco2,var(--go2))}
+#board .bl,.lk .bl{stroke:var(--sk-bl,var(--ballast))}
+#board .sl,.lk .sl{stroke:var(--sk-sl,var(--sleeper))}
+#board .fixed:not(.done) .rl,.lk .rl{stroke:var(--sk-rl,var(--rail))}
+.lk .wh,.lk .chim{fill:var(--ink)}
+.lk .chimin{fill:var(--tunnel)}
+.lk .lampc{fill:var(--lamp)}
+.lk .band{stroke:var(--on-solid);stroke-width:.025;opacity:.55;fill:none}
+.lk .bl{stroke-width:.64;fill:none}
+.lk .sl{stroke-width:.46;stroke-dasharray:.07 .1;fill:none}
+.lk .rl{stroke-width:.07;fill:none}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px}
+.pick{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;font-size:13px}
+.pick svg{width:64px;height:40px}
+.pick[aria-pressed="true"]{background:var(--tile);border-color:var(--go);box-shadow:inset 0 0 0 1px var(--go)}
+.pick:disabled{opacity:.45}
+.achs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.achs li{display:grid;grid-template-columns:32px 1fr;gap:0 8px;align-items:center;padding:7px 10px;border-radius:8px;background:var(--tile)}
+.achs li.off{opacity:.5;filter:grayscale(1)}
+.achs i{grid-row:span 2;font-style:normal;font-size:22px;text-align:center}
+.achs b{font-weight:600;font-size:14px}
+.achs span{font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -342,6 +374,7 @@ button:disabled{opacity:.4;cursor:default}
           <button type="button" id="rank">🏆 Ranking</button>
           <button type="button" id="daily">📅 Mapa do dia</button>
           <button type="button" id="stats">📊 Estatísticas</button>
+          <button type="button" id="coll">🏅 Coleção</button>
           <button type="button" id="how">Como jogar</button>
           <button type="button" id="snd" aria-pressed="true">Som ✓</button>
           <button type="button" id="new" class="primary">Novo mapa</button>
@@ -1021,6 +1054,7 @@ function readLink(){
   return {seed:sd,lvl:lv,t:Number.isInteger(t)&&t>0&&t<=LV[lv].t?t:0,by:cleanTxt(q.get('by')||'',16)};
 }
 function metaStart(){
+  applyLook();
   const link=readLink();
   if(link){ setMode('challenge'); ch=link; newGame(link.lvl,link.seed); return true }
   let m=''; try{ m=localStorage.getItem(KEY+'-mode')||'' }catch(e){}
@@ -1131,9 +1165,63 @@ function openStats(){
 $('stats').onclick=openStats;
 $('sheetclose').onclick=()=>{ $('sheetmodal').hidden=true };
 $('sheetmodal').addEventListener('click',e=>{ if(e.target.id==='sheetmodal') $('sheetmodal').hidden=true });
+// Conquistas saem das estatísticas locais; algumas desbloqueiam locomotivas e trilhos da coleção.
+const LOCOS={verde:'Verde',vermelha:'Vermelha',azul:'Azul',preta:'Preta',dourada:'Dourada'};
+const SKINS={classico:'Clássico',madeira:'Madeira',ferrugem:'Ferrugem',neon:'Neon',ouro:'Ouro'};
+const ACH=[
+  {id:'primeira',ic:'🚂',t:'Primeira linha',d:'Vença um mapa.',ok:s=>statWins(s)>=1,loco:'vermelha'},
+  {id:'diario',ic:'🌅',t:'Bom dia, maquinista',d:'Jogue um mapa do dia.',ok:s=>s.daily.n>=1,loco:'azul'},
+  {id:'extra',ic:'♥',t:'Fôlego extra',d:'Ganhe uma vida extra.',ok:s=>s.extras>=1,skin:'madeira'},
+  {id:'desafio',ic:'⚔',t:'Duelo vencido',d:'Bata o tempo de um desafio.',ok:s=>s.chBeat>=1,skin:'ferrugem'},
+  {id:'mestre',ic:'🏔',t:'Chegou ao topo',d:'Alcance o nível Mestre.',ok:s=>s.maxLvl>=3,loco:'preta'},
+  {id:'semerro10',ic:'🎯',t:'Mão firme',d:'Vença 10 mapas sem erro.',ok:s=>s.noErr>=10,skin:'neon'},
+  {id:'mestre2',ic:'⚡',t:'Mestre relâmpago',d:'Vença no Mestre em menos de 2 min.',ok:s=>s.lv[3].bs>0&&s.lv[3].bs<120,loco:'dourada'},
+  {id:'dia7',ic:'📅',t:'Semana nos trilhos',d:'Jogue o mapa do dia 7 dias seguidos.',ok:s=>s.daily.max>=7,skin:'ouro'},
+  {id:'v50',ic:'🏅',t:'Ferroviário',d:'Vença 50 mapas.',ok:s=>statWins(s)>=50},
+];
+const achOf=s=>ACH.filter(a=>a.ok(s)).map(a=>a.id);
+const giftTxt=a=>a.loco?'Locomotiva '+LOCOS[a.loco]:a.skin?'Trilho '+SKINS[a.skin]:'';
+function owned(s){ const ids=achOf(s||statsLoad()), A=ACH.filter(a=>ids.includes(a.id));
+  return {loco:['verde',...A.filter(a=>a.loco).map(a=>a.loco)],skin:['classico',...A.filter(a=>a.skin).map(a=>a.skin)]} }
+function lookLoad(){
+  let l={}; try{ l=JSON.parse(localStorage.getItem(KEY+'-look')||'{}')||{} }catch(e){}
+  const o=owned(); return {loco:o.loco.includes(l.loco)?l.loco:'verde',skin:o.skin.includes(l.skin)?l.skin:'classico'};
+}
+function applyLook(){ const l=lookLoad(); svg.dataset.loco=l.loco; svg.dataset.skin=l.skin; return l }
+function setLook(k,v){ const l=lookLoad(); l[k]=v; try{ localStorage.setItem(KEY+'-look',JSON.stringify(l)) }catch(e){} applyLook() }
+function achNews(was,s){
+  const news=ACH.filter(a=>!was.includes(a.id)&&a.ok(s)); if(!news.length) return;
+  setTimeout(()=>{ toast(news.map(a=>`${a.ic} Conquista: ${a.t}`+(giftTxt(a)?` · ganhou ${giftTxt(a)}`:'')).join('\n')); play('fanfare') },2200);
+}
+const locoSvg=id=>`<svg class="lk" data-loco="${id}" viewBox="-.45 -.28 .9 .56" aria-hidden="true">${LOCO}</svg>`;
+function skinSvg(id){ const t=trackPaths(E|W); let g=''; for(let x=0;x<2;x++) g+=`<g transform="translate(${x} 0)"><path class="bl" d="${t[0]}"/><path class="sl" d="${t[0]}"/><path class="rl" d="${t[1]}"/><path class="rl" d="${t[2]}"/></g>`;
+  return `<svg class="lk" data-skin="${id}" viewBox="0 0 2 1" aria-hidden="true">${g}</svg>` }
+function pickers(kind,names,art,cur,have){
+  const d=el('div','picks');
+  for(const id of Object.keys(names)){
+    const ok=have.includes(id), a=ACH.find(x=>x[kind]===id), b=el('button','pick');
+    b.type='button'; b.setAttribute('aria-pressed',String(id===cur)); b.disabled=!ok;
+    b.innerHTML=art(id); b.appendChild(el('span','',(ok?'':'🔒 ')+names[id]));
+    if(!ok&&a) b.title='Conquista: '+a.t;
+    b.onclick=()=>{ setLook(kind,id); play('click'); for(const x of d.children) x.setAttribute('aria-pressed',String(x===b)); render() };
+    d.appendChild(b);
+  }
+  return d;
+}
+function openColl(){
+  play('click');
+  const s=statsLoad(), ids=achOf(s), o=owned(s), l=lookLoad(), b=sheet('🏅 Coleção');
+  b.append(el('h3','','Locomotiva'),pickers('loco',LOCOS,locoSvg,l.loco,o.loco),el('h3','','Trilho'),pickers('skin',SKINS,skinSvg,l.skin,o.skin));
+  b.appendChild(el('h3','',`Conquistas ${ids.length}/${ACH.length}`));
+  const ul=el('ul','achs');
+  for(const a of ACH){ const li=el('li',ids.includes(a.id)?'':'off'); const g=giftTxt(a);
+    li.append(el('i','',a.ic),el('b','',a.t),el('span','',a.d+(g?' Ganha: '+g+'.':''))); ul.appendChild(li) }
+  b.appendChild(ul);
+}
+$('coll').onclick=openColl;
 function onEnd(won){
   if(tut) return;
-  recordGame(won);
+  const was=achOf(statsLoad()), s=recordGame(won); achNews(was,s);
   if(mode==='daily'){
     try{ localStorage.setItem(DK,JSON.stringify({day:ch.day,done:true,won,score:Math.max(0,run+mapPts),secs:Math.max(1,Math.round(elapsed/1000)),sent:false})) }catch(e){}
     if(rkName()) setTimeout(dailySend,0);
