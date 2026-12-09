@@ -64,7 +64,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15p
 #lvlpips i{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink)}
 #lvlpips i.on{background:var(--go);border-color:var(--go)}
 .lvlbar small{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar{grid-template-columns:1fr auto!important}
+.bar{grid-template-columns:1fr 1fr auto!important}
 .menu{position:relative}
 #menubtn{padding:8px 12px;display:grid;place-items:center;height:100%}
 #menubtn svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
@@ -307,6 +307,7 @@ button:disabled{opacity:.4;cursor:default}
     </div>
     <div class="bar">
       <button type="button" id="hint">Dica</button>
+      <button type="button" id="undo" aria-label="Desfazer marcação (Ctrl+Z)" title="Desfaz ✕ e trilhos anotados (Ctrl+Z). Trilhos assentados ficam." disabled>↶ Desfazer</button>
       <div class="menu">
         <button type="button" id="menubtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <div class="menupop" id="menupop" hidden>
@@ -528,7 +529,7 @@ function bumpBest(){ if(run+mapPts>best){best=run+mapPts; try{localStorage.setIt
 
 function reset(){
   given=Uint8Array.from(P.fixed); pm=Uint8Array.from(P.fixed); marks=new Uint8Array(n*n);
-  solved=false; note=''; flash=[]; fx=[]; prevPm=null; prevOk=null; cancelAnimationFrame(raf);
+  solved=false; note=''; flash=[]; fx=[]; prevPm=null; prevOk=null; cancelAnimationFrame(raf); undoStack=[];
   lives=prevLives=3; elapsed=0; mapPts=0; mistakes=0; hintsUsed=0; scored=new Set(); lost=''; started=false; winInfo=null;
 }
 function newGame(level,sd,saved){
@@ -621,12 +622,21 @@ function connect(a,b,d){
   if(!tut&&!scored.has(k)){ scored.add(k); const g=100*mult(); mapPts+=g; fx.push({i:b,t:'+'+g,c:'good'}) }
   return 1;
 }
+// Desfazer: só as marcações (✕ e trilho anotado). Trilhos assentados custam vida e não voltam.
+let undoStack=[];
+function pushUndo(){ undoStack.push(marks.slice()); if(undoStack.length>200) undoStack.shift() }
+function undo(){
+  if(ended()||!undoStack.length) return;
+  const m=undoStack.pop(); for(let i=0;i<n*n;i++) marks[i]=pm[i]?0:m[i];
+  lastTap={i:-1,t:0}; note=''; play('mark'); after(false);
+}
 // marks: 0 vazio, 1 ✕, 2 trilho anotado. Um toque alterna ✕; dois toques seguidos anotam trilho.
 let lastTap={i:-1,t:0};
 function tap(i){
   if(pm[i]) return;
   const now=performance.now(), dbl=lastTap.i===i&&now-lastTap.t<350;
   lastTap=dbl?{i:-1,t:0}:{i,t:now};
+  if(!dbl) pushUndo(); // o toque duplo desfaz de uma vez, voltando ao estado antes do primeiro toque
   marks[i]=dbl?2:marks[i]?0:1; note=''; play('mark');
 }
 function counts(){
@@ -638,8 +648,9 @@ function counts(){
 let autoX=false;
 function applyAutoX(){
   if(!autoX||ended()) return;
-  const {rc,cc}=counts();
+  const {rc,cc}=counts(), m=marks.slice();
   for(let i=0;i<n*n;i++){ const r=(i/n)|0,c=i%n; if(!pm[i]&&!marks[i]&&(rc[r]>=P.rows[r]||cc[c]>=P.cols[c])) marks[i]=1 }
+  if(marks.some((v,i)=>v!==m[i])){ undoStack.push(m); if(undoStack.length>200) undoStack.shift() }
 }
 function isSolved(){
   const {rc,cc,placed}=counts();
@@ -706,6 +717,7 @@ function after(animate){
   $('how').textContent=tut?'Pular tutorial':'Como jogar';
   $('hint').textContent=tut?'Dica':`Dica −${25*mult()}`;
   $('hint').disabled=ended();
+  $('undo').disabled=ended()||!undoStack.length;
   if(winAnim){ play('win',trainDur()/1000); runTrain() } else if(justWon) play('fanfare');
 }
 
@@ -885,6 +897,7 @@ $('hint').onclick=()=>{
   applyAutoX(); after(true);
 };
 $('new').onclick=()=>{play('click');fresh(lvl)};
+$('undo').onclick=undo;
 $('snd').onclick=()=>{ muted=!muted; try{localStorage.setItem(KEY+'-mute',muted?'1':'')}catch(e){} sndLabel(); if(muted){try{silentEl&&silentEl.pause()}catch(e){}} else {unlocked=false; unlock()} play('fanfare') };
 function sndLabel(){ $('snd').textContent=muted?'Sem som':'Som ✓'; $('snd').setAttribute('aria-pressed',String(!muted)) }
 $('autox').onclick=()=>{ autoX=!autoX; try{localStorage.setItem(KEY+'-autox',autoX?'1':'')}catch(e){} autoxLabel(); play('click'); if(autoX&&P){ applyAutoX(); after(false) } };
@@ -924,6 +937,9 @@ $('menubtn').onclick=e=>{ e.stopPropagation(); menuSet($('menupop').hidden) };
 $('menupop').addEventListener('click',e=>{ if(e.target.closest('#how,#new')) menuSet(false) });
 document.addEventListener('click',e=>{ if(!e.target.closest('.menu')) menuSet(false) });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ menuSet(false); $('rankmodal').hidden=true } });
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='z'&&!e.target.closest?.('input,textarea,[contenteditable]')&&$('rankmodal').hidden){ e.preventDefault(); undo() }
+});
 $('next').onclick=()=>{play('click'); if(tut) return endTutorial(); const up=levelUp(); if(up) lvlWins=0; fresh(up?lvl+1:lvl)};
 $('again').onclick=()=>{play('click');fresh(lvl,true)};
 $('how').onclick=()=>{play('click');tut?endTutorial():startTutorial()};
