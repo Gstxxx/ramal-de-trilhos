@@ -64,7 +64,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15p
 #lvlpips i{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink)}
 #lvlpips i.on{background:var(--go);border-color:var(--go)}
 .lvlbar small{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar{grid-template-columns:1fr auto!important}
+.bar{grid-template-columns:1fr 1fr 1fr auto!important}
 .menu{position:relative}
 #menubtn{padding:8px 12px;display:grid;place-items:center;height:100%}
 #menubtn svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
@@ -156,7 +156,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,9vw,44px);lin
 .bar{display:grid;grid-template-columns:1fr 1fr auto 1fr;gap:6px}
 .bar button{font-size:14px;padding:10px 4px;white-space:nowrap}
 #snd{padding:10px 9px}
-#snd[aria-pressed="false"]{color:var(--muted);border-color:var(--line)}
+#snd[aria-pressed="false"],#autox[aria-pressed="false"]{color:var(--muted);border-color:var(--line)}
 button{font:600 15px var(--body);color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:8px;padding:10px 6px;cursor:pointer}
 button:active{transform:translateY(1px)}
 button:focus-visible{outline:3px solid var(--draw);outline-offset:2px}
@@ -198,6 +198,7 @@ button:disabled{opacity:.4;cursor:default}
 #board .tk{stroke:var(--draw);stroke-width:.06;stroke-linecap:round;fill:none;opacity:.7}
 #board .ax{stroke:var(--line);stroke-width:.05;stroke-linecap:round}
 #board .bad{fill:var(--signal);opacity:0}
+#board .chk{fill:var(--signal);opacity:.3;pointer-events:none}
 #board .goodc{fill:var(--go);opacity:0}
 #board .spark{fill:var(--lamp);opacity:0}
 #board .ring{fill:none;stroke:var(--go);stroke-width:.07;opacity:0}
@@ -232,6 +233,7 @@ button:disabled{opacity:.4;cursor:default}
   #board .new{animation:lay .24s cubic-bezier(.3,1.5,.5,1) backwards}
   #board .pop{animation:pop .38s cubic-bezier(.3,1.6,.5,1)}
   #board .bad{animation:flash .5s ease-out}
+  #board .chk{animation:chk 2s ease-in forwards}
   #board .goodc{animation:flash .45s ease-out}
   #board .spark{animation:spark .55s ease-out}
   #board .ring{animation:ring .5s ease-out}
@@ -267,6 +269,7 @@ button:disabled{opacity:.4;cursor:default}
 @keyframes hshake{30%{transform:translateX(-3px)}70%{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){.heart.gone .hl,.heart.gone .hr{opacity:0}}
 @keyframes flash{from{opacity:.6}to{opacity:0}}
+@keyframes chk{0%,12%,30%{opacity:.38}6%,20%{opacity:.12}75%{opacity:.3}100%{opacity:0}}
 @keyframes blink{50%{transform:scale(1.6);opacity:.5}}
 @keyframes chug{50%{transform:scale(1.06,.94)}}
 @keyframes derail{0%{transform:rotate(0)}40%{transform:rotate(-14deg)}100%{transform:rotate(24deg)}}
@@ -307,12 +310,15 @@ button:disabled{opacity:.4;cursor:default}
     </div>
     <div class="bar">
       <button type="button" id="hint">Dica</button>
+      <button type="button" id="check" aria-label="Checar: destaca linhas e colunas que já não fecham" title="Destaca em vermelho linhas e colunas que já não fecham com suas marcações">Checar</button>
+      <button type="button" id="undo" aria-label="Desfazer marcação (Ctrl+Z)" title="Desfaz ✕ e trilhos anotados (Ctrl+Z). Trilhos assentados ficam." disabled>↶ Desfazer</button>
       <div class="menu">
         <button type="button" id="menubtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <div class="menupop" id="menupop" hidden>
           <button type="button" id="rank">🏆 Ranking</button>
           <button type="button" id="how">Como jogar</button>
           <button type="button" id="snd" aria-pressed="true">Som ✓</button>
+          <button type="button" id="autox" aria-pressed="false" title="Marca ✕ nas casas livres quando a linha ou coluna fica completa">Auto-✕</button>
           <button type="button" id="new" class="primary">Novo mapa</button>
         </div>
       </div>
@@ -527,7 +533,7 @@ function bumpBest(){ if(run+mapPts>best){best=run+mapPts; try{localStorage.setIt
 
 function reset(){
   given=Uint8Array.from(P.fixed); pm=Uint8Array.from(P.fixed); marks=new Uint8Array(n*n);
-  solved=false; note=''; flash=[]; fx=[]; prevPm=null; prevOk=null; cancelAnimationFrame(raf);
+  solved=false; note=''; flash=[]; fx=[]; prevPm=null; prevOk=null; cancelAnimationFrame(raf); undoStack=[]; checkHl=null;
   lives=prevLives=3; elapsed=0; mapPts=0; mistakes=0; hintsUsed=0; scored=new Set(); lost=''; started=false; winInfo=null;
 }
 function newGame(level,sd,saved){
@@ -620,18 +626,57 @@ function connect(a,b,d){
   if(!tut&&!scored.has(k)){ scored.add(k); const g=100*mult(); mapPts+=g; fx.push({i:b,t:'+'+g,c:'good'}) }
   return 1;
 }
+// Desfazer: só as marcações (✕ e trilho anotado). Trilhos assentados custam vida e não voltam.
+let undoStack=[];
+function pushUndo(){ undoStack.push(marks.slice()); if(undoStack.length>200) undoStack.shift() }
+function undo(){
+  if(ended()||!undoStack.length) return;
+  const m=undoStack.pop(); for(let i=0;i<n*n;i++) marks[i]=pm[i]?0:m[i];
+  lastTap={i:-1,t:0}; note=''; play('mark'); after(false);
+}
+// Checar: aponta linhas/colunas cujas marcações já não fecham com a placa, só com o que está na tela (sem olhar P.sol).
+let checkHl=null;
+function check(){
+  if(ended()) return;
+  const {rc,cc}=counts(), rows=[], cols=[], cells=[];
+  const broken=(idx,have,want)=>{ let noted=0,open=0; for(const i of idx) if(!pm[i]){ if(marks[i]===2) noted++; if(marks[i]!==1) open++ } return have+noted>want||have+open<want };
+  for(let k=0;k<n;k++){
+    const R=[],C=[]; for(let j=0;j<n;j++){ R.push(k*n+j); C.push(j*n+k) }
+    if(broken(R,rc[k],P.rows[k])) rows.push(k);
+    if(broken(C,cc[k],P.cols[k])) cols.push(k);
+  }
+  // ✕ numa casa para onde um trilho assentado aponta: o caminho tem de passar por ela
+  for(let i=0;i<n*n;i++) for(const d of DIRS) if(pm[i]&d){ const j=step(i,d,n); if(j>=0&&!pm[j]&&marks[j]===1&&!cells.includes(j)) cells.push(j) }
+  const list=[...rows.map(k=>'linha '+(k+1)),...cols.map(k=>'coluna '+(k+1))];
+  if(!list.length&&!cells.length){ checkHl=null; note='Checagem: nenhuma contradição nas suas marcações por enquanto.'; play('ok'); after(false); return }
+  note='Checagem: '+(list.length?(list.length>1?list.slice(0,-1).join(', ')+' e '+list[list.length-1]+' não fecham':list[0]+' não fecha')+' com a placa.':'')
+    +(cells.length?(list.length?' ':'')+(cells.length>1?'Há ✕ onde':'Há um ✕ onde')+' um trilho assentado precisa passar.':'');
+  const cur=checkHl={rows,cols,cells,t0:performance.now()}; play('click');
+  try{ navigator.vibrate&&navigator.vibrate(40) }catch(e){}
+  after(false);
+  setTimeout(()=>{ if(checkHl!==cur) return; checkHl=null; if(!ended()) render() },2000);
+}
 // marks: 0 vazio, 1 ✕, 2 trilho anotado. Um toque alterna ✕; dois toques seguidos anotam trilho.
 let lastTap={i:-1,t:0};
 function tap(i){
   if(pm[i]) return;
   const now=performance.now(), dbl=lastTap.i===i&&now-lastTap.t<350;
   lastTap=dbl?{i:-1,t:0}:{i,t:now};
+  if(!dbl) pushUndo(); // o toque duplo desfaz de uma vez, voltando ao estado antes do primeiro toque
   marks[i]=dbl?2:marks[i]?0:1; note=''; play('mark');
 }
 function counts(){
   const rc=new Array(n).fill(0),cc=new Array(n).fill(0);let placed=0;
   for(let i=0;i<n*n;i++) if(pm[i]){rc[(i/n)|0]++;cc[i%n]++;placed++}
   return {rc,cc,placed};
+}
+// Auto-✕ (opcional): linha/coluna que atingiu a placa ganha ✕ nas casas vazias. Roda só quando um trilho é assentado.
+let autoX=false;
+function applyAutoX(){
+  if(!autoX||ended()) return;
+  const {rc,cc}=counts(), m=marks.slice();
+  for(let i=0;i<n*n;i++){ const r=(i/n)|0,c=i%n; if(!pm[i]&&!marks[i]&&(rc[r]>=P.rows[r]||cc[c]>=P.cols[c])) marks[i]=1 }
+  if(marks.some((v,i)=>v!==m[i])){ undoStack.push(m); if(undoStack.length>200) undoStack.shift() }
 }
 function isSolved(){
   const {rc,cc,placed}=counts();
@@ -698,6 +743,8 @@ function after(animate){
   $('how').textContent=tut?'Pular tutorial':'Como jogar';
   $('hint').textContent=tut?'Dica':`Dica −${25*mult()}`;
   $('hint').disabled=ended();
+  $('undo').disabled=ended()||!undoStack.length;
+  $('check').disabled=ended();
   if(winAnim){ play('win',trainDur()/1000); runTrain() } else if(justWon) play('fanfare');
 }
 
@@ -757,6 +804,10 @@ function render(){
     }
   }
   for(const i of flash) h+=`<rect class="bad" x="${i%n}" y="${(i/n)|0}" width="1" height="1"/>`;
+  if(checkHl&&!ended()){ const st=` style="animation-delay:-${Math.round(performance.now()-checkHl.t0)}ms"`;
+    for(const k of checkHl.rows) h+=`<rect class="chk" x="-1" y="${k}" width="${n+2}" height="1"${st}/>`;
+    for(const k of checkHl.cols) h+=`<rect class="chk" x="${k}" y="-1" width="1" height="${n+2}"${st}/>`;
+    for(const i of checkHl.cells) h+=`<rect class="chk" x="${i%n}" y="${(i/n)|0}" width="1" height="1"${st}/>`; }
   flash=[];
   h+=`<rect class="frame" width="${n}" height="${n}"/>`+ends;
   const ok={}; let popped=false;
@@ -853,7 +904,7 @@ svg.addEventListener('pointermove',ev=>{
     drag.last=nx; drag.moved=true;
     if(r<0) drag=null; // um deslize custa no máximo uma vida
   }
-  if(changed) after(true);
+  if(changed){ applyAutoX(); after(true) }
 });
 function endDrag(ev){
   if(!drag) return; const d=drag; drag=null;
@@ -874,11 +925,15 @@ $('hint').onclick=()=>{
     fx.push({i,t:'−'+cost,c:'badfx'});
     for(const d of DIRS){const j=step(i,d,n); if(j>=0&&(P.sol[i]&d)) scored.add(edgeKey(i,j))}
   }
-  after(true);
+  applyAutoX(); after(true);
 };
 $('new').onclick=()=>{play('click');fresh(lvl)};
+$('undo').onclick=undo;
+$('check').onclick=check;
 $('snd').onclick=()=>{ muted=!muted; try{localStorage.setItem(KEY+'-mute',muted?'1':'')}catch(e){} sndLabel(); if(muted){try{silentEl&&silentEl.pause()}catch(e){}} else {unlocked=false; unlock()} play('fanfare') };
 function sndLabel(){ $('snd').textContent=muted?'Sem som':'Som ✓'; $('snd').setAttribute('aria-pressed',String(!muted)) }
+$('autox').onclick=()=>{ autoX=!autoX; try{localStorage.setItem(KEY+'-autox',autoX?'1':'')}catch(e){} autoxLabel(); play('click'); if(autoX&&P){ applyAutoX(); after(false) } };
+function autoxLabel(){ $('autox').textContent=autoX?'Auto-✕ ligado':'Auto-✕ desligado'; $('autox').setAttribute('aria-pressed',String(autoX)) }
 const RK=KEY+'-rank';
 const rkId=()=>{ let id=''; try{ id=localStorage.getItem(RK+'-id')||'' }catch(e){} if(!id){ id=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()); try{localStorage.setItem(RK+'-id',id)}catch(e){} } return id };
 const rkName=()=>{ try{ return localStorage.getItem(RK+'-name')||'' }catch(e){ return '' } };
@@ -914,6 +969,9 @@ $('menubtn').onclick=e=>{ e.stopPropagation(); menuSet($('menupop').hidden) };
 $('menupop').addEventListener('click',e=>{ if(e.target.closest('#how,#new')) menuSet(false) });
 document.addEventListener('click',e=>{ if(!e.target.closest('.menu')) menuSet(false) });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ menuSet(false); $('rankmodal').hidden=true } });
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='z'&&!e.target.closest?.('input,textarea,[contenteditable]')&&$('rankmodal').hidden){ e.preventDefault(); undo() }
+});
 $('next').onclick=()=>{play('click'); if(tut) return endTutorial(); const up=levelUp(); if(up) lvlWins=0; fresh(up?lvl+1:lvl)};
 $('again').onclick=()=>{play('click');fresh(lvl,true)};
 $('how').onclick=()=>{play('click');tut?endTutorial():startTutorial()};
@@ -931,8 +989,8 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) save() })
 
 function start(data){
   let st=data&&data.lvl!==undefined&&data.seed?data:null, seen=false;
-  try{ best=+localStorage.getItem(KEY+'-best')||0; muted=!!localStorage.getItem(KEY+'-mute'); if(!st) st=JSON.parse(localStorage.getItem(KEY)||'null'); seen=!!localStorage.getItem(KEY+'-tut')||!!localStorage.getItem('ramal-v2-tut') }catch(e){}
-  sndLabel();
+  try{ best=+localStorage.getItem(KEY+'-best')||0; muted=!!localStorage.getItem(KEY+'-mute'); autoX=!!localStorage.getItem(KEY+'-autox'); if(!st) st=JSON.parse(localStorage.getItem(KEY)||'null'); seen=!!localStorage.getItem(KEY+'-tut')||!!localStorage.getItem('ramal-v2-tut') }catch(e){}
+  sndLabel(); autoxLabel();
   if(st&&LV[st.lvl]&&st.seed) newGame(st.lvl,st.seed,st);
   else if(!seen) startTutorial();
   else newGame(0);
