@@ -225,6 +225,13 @@ button:disabled{opacity:.4;cursor:default}
 #board .chimin{fill:var(--tunnel)}
 #board .lampc{fill:var(--lamp)}
 #board .puff{fill:var(--muted);opacity:0}
+#board .ob-w{fill:color-mix(in srgb,var(--draw) 32%,var(--board))}
+#board .ob-wv{stroke:var(--board);stroke-width:.05;stroke-linecap:round;fill:none;opacity:.8}
+#board .ob-m{fill:var(--stone)}
+#board .ob-s{fill:var(--board);opacity:.85}
+#board .ob-h{fill:var(--sleeper)}
+#board .ob-r{fill:var(--signal)}
+#board .ob-d{fill:var(--ink);opacity:.7}
 #board .spark,#board .ring,#board .pop,#board .new,#board .end,#board .idle,#board .derail,#board .puff{transform-box:fill-box;transform-origin:center}
 #board .derail{transform:rotate(24deg)}
 
@@ -341,6 +348,10 @@ const pop=m=>(m&1)+(m>>1&1)+(m>>2&1)+(m>>3&1);
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function outsideDirs(i,n){const r=(i/n)|0,c=i%n,d=[];if(r===0)d.push(N);if(r===n-1)d.push(S);if(c===0)d.push(W);if(c===n-1)d.push(E);return d}
 function step(i,d,n){const r=((i/n)|0)+DY[d],c=i%n+DX[d];return(r<0||c<0||r>=n||c>=n)?-1:r*n+c}
+function shuf(a,rand){for(let k=a.length-1;k>0;k--){const j=rand()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a}
+// tipos de casa (P.cell): 1 rio, 2 montanha, 3 casa = obstáculos, nunca levam trilho
+const RIO=1,MONTE=2,CASA=3, isObs=k=>k>=RIO&&k<=CASA;
+const MASKS=[0,N|S,E|W,N|E,N|W,S|E,S|W];
 
 function makePath(n,rand){
   const lo=Math.floor(n*n*.42), hi=Math.floor(n*n*.64), border=[];
@@ -375,6 +386,11 @@ function traceOK(p,m,total){
 function solve(p,fixed,limit,cap){
   const n=p.n,m=new Uint8Array(n*n),colCnt=new Int16Array(n),sols=[];let nodes=0,aborted=false;
   const open=(i,d)=>(i===p.start&&d===p.startDir)||(i===p.end&&d===p.endDir);
+  // peças possíveis por casa e quanto ainda cabe à direita (linha) / abaixo (coluna)
+  const al=[],mx=new Uint8Array(n*n),rRem=new Int16Array(n*n),cRem=new Int16Array(n*n);
+  for(let i=0;i<n*n;i++){ al[i]=fixed[i]?[fixed[i]]:isObs(p.cell[i])?[0]:MASKS; mx[i]=al[i].some(v=>v)?1:0 }
+  for(let r=0;r<n;r++) for(let c=n-2;c>=0;c--) rRem[r*n+c]=rRem[r*n+c+1]+mx[r*n+c+1];
+  for(let c=0;c<n;c++) for(let r=n-2;r>=0;r--) cRem[r*n+c]=cRem[(r+1)*n+c]+mx[(r+1)*n+c];
   (function rec(i,rowCnt){
     if(aborted||sols.length>=limit) return;
     if(i===n*n){ if(traceOK(p,m,p.total)) sols.push(m.slice()); return; }
@@ -382,14 +398,13 @@ function solve(p,fixed,limit,cap){
     const r=(i/n)|0,c=i%n; let inM=0;
     if(r===0){ if(open(i,N)) inM|=N } else if(m[i-n]&S) inM|=N;
     if(c===0){ if(open(i,W)) inM|=W } else if(m[i-1]&E) inM|=W;
-    const k=pop(inM), cands=k===0?[0,E|S]:k===1?[inM|E,inM|S]:[inM];
-    for(const mask of cands){
+    for(const mask of al[i]){
+      if((mask&(N|W))!==inM) continue;
       if(c===n-1 && !!(mask&E)!==open(i,E)) continue;
       if(r===n-1 && !!(mask&S)!==open(i,S)) continue;
-      if(fixed[i] && fixed[i]!==mask) continue;
       const t=mask?1:0;
-      if(rowCnt+t>p.rows[r] || rowCnt+t+(n-1-c)<p.rows[r]) continue;
-      if(colCnt[c]+t>p.cols[c] || colCnt[c]+t+(n-1-r)<p.cols[c]) continue;
+      if(rowCnt+t>p.rows[r] || rowCnt+t+rRem[i]<p.rows[r]) continue;
+      if(colCnt[c]+t>p.cols[c] || colCnt[c]+t+cRem[i]<p.cols[c]) continue;
       m[i]=mask; colCnt[c]+=t;
       rec(i+1, c===n-1?0:rowCnt+t);
       colCnt[c]-=t;
@@ -408,14 +423,27 @@ function puzzleFromPath(n,path,startDir,endDir){
     rows[(i/n)|0]++; cols[i%n]++;
   });
   const fixed=new Uint8Array(n*n); fixed[start]=sol[start]; fixed[end]=sol[end];
-  return {n,path,sol,rows,cols,start,end,startDir,endDir,total:path.length,fixed,hints:2};
+  return {n,path,sol,rows,cols,start,end,startDir,endDir,total:path.length,fixed,hints:2,cell:new Uint8Array(n*n)};
 }
-function candidate(n,rand){
+// enfeita o tabuleiro com as mecânicas do nível (cfg) antes de conferir a unicidade
+function decorate(p,rand,cfg){
+  const n=p.n,{sol,cell}=p;
+  if(cfg.ob){
+    const free=shuf([...sol.keys()].filter(i=>!sol[i]),rand);
+    for(const i of free.slice(0,Math.round(free.length*cfg.ob))){
+      // vizinho do mesmo tipo forma rios e serras contínuos
+      const nb=DIRS.map(d=>step(i,d,n)).filter(j=>j>=0&&isObs(cell[j]));
+      cell[i]=nb.length&&rand()<.6?cell[nb[rand()*nb.length|0]]:1+(rand()*3|0);
+    }
+  }
+}
+function candidate(n,rand,cfg){
   const path=makePath(n,rand); if(!path) return null;
   const pick=a=>a[rand()*a.length|0];
   const p=puzzleFromPath(n,path,pick(outsideDirs(path[0],n)),pick(outsideDirs(path[path.length-1],n)));
   const {sol,fixed,start,end}=p;
   if(((p.startDir|p.endDir)===(W|E)&&((start/n)|0)===((end/n)|0))||((p.startDir|p.endDir)===(N|S)&&start%n===end%n)) return null;
+  decorate(p,rand,cfg||{});
   const CAP=150000;
   for(let g=0;g<n*n;g++){
     const res=solve(p,fixed,2,CAP);
@@ -429,7 +457,7 @@ function candidate(n,rand){
     if(!pool.length) break;
     const i=pick(pool); fixed[i]=sol[i];
   }
-  const extras=path.filter(i=>fixed[i]&&i!==start&&i!==end).sort(()=>rand()-.5);
+  const extras=shuf(path.filter(i=>fixed[i]&&i!==start&&i!==end),rand);
   for(const i of extras){
     fixed[i]=0; const res=solve(p,fixed,2,CAP);
     if(res.aborted||res.sols.length!==1) fixed[i]=sol[i];
@@ -438,24 +466,25 @@ function candidate(n,rand){
   return p;
 }
 
-function buildPuzzle(n,seed,extra){
+function buildPuzzle(n,seed,extra,cfg){
   const rand=mulberry32((seed*7919+n*104729)|0); let best=null;
-  for(let k=0;k<40&&(k<4||!best);k++){ const p=candidate(n,rand); if(p&&(!best||p.hints<best.hints)) best=p; if(best&&best.hints<=3) break }
+  for(let k=0;k<40&&(k<4||!best);k++){ const p=candidate(n,rand,cfg); if(p&&(!best||p.hints<best.hints)) best=p; if(best&&best.hints<=3) break }
   // níveis fáceis mostram mais peças prontas
-  const free=best.path.filter(i=>!best.fixed[i]).sort(()=>rand()-.5);
+  const free=shuf(best.path.filter(i=>!best.fixed[i]),rand);
   for(const i of free.slice(0,Math.round((extra||0)*best.total))) best.fixed[i]=best.sol[i];
   return best;
 }
 //CORE-END
 
-const LV=[{n:5,x:.34,t:120},{n:6,x:.22,t:210},{n:7,x:.1,t:300},{n:8,x:0,t:480}];
+// mecânicas por nível: ob = fração das casas livres com obstáculo
+const LV=[{n:5,x:.3,t:120,ob:.3},{n:6,x:.2,t:210,ob:.25},{n:7,x:.1,t:300,ob:.2},{n:8,x:0,t:480,ob:.15}];
 const TUT=[
  {cells:[8,9],t:'O trem sai da locomotiva verde e precisa chegar ao túnel. Arraste o dedo da peça de entrada até a casa ao lado, como o círculo azul mostra.'},
  {cells:[9,5,1],t:'Cada placa mostra trilhos colocados / necessários. A linha de baixo é 0/0: ali não vai trilho. A segunda coluna está em 1/3, então o trilho sobe. Arraste até o topo.'},
  {cells:[1,2,3],t:'A linha de cima está em 1/3. Arraste para a direita até o canto.'},
  {cells:[3,7],t:'Falta ligar na peça de saída. Arraste do canto para baixo.'}
 ];
-const KEY='ramal-v3', NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
+const KEY='ramal-v3', GEN=2, NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
 const svg=$('board');
 let P,n=5,lvl=0,seed=1,pm,marks,given,solved=false,raf=0;
 let tut=null,note='',flash=[],fx=[],prevPm=null,prevOk=null,winAnim=false;
@@ -520,7 +549,7 @@ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ended=()=>solved||!!lost;
 const mult=()=>lvl+1;
 
-const state=()=>tut?{}:({lvl,seed,pm:Array.from(pm),marks:Array.from(marks),given:Array.from(given),
+const state=()=>tut?{}:({gen:GEN,lvl,seed,pm:Array.from(pm),marks:Array.from(marks),given:Array.from(given),
   lives,elapsed,mapPts,run,mistakes,hintsUsed,scored:[...scored],lost,started,winInfo,lvlWins});
 function save(){ if(tut) return; try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){} }
 function bumpBest(){ if(run+mapPts>best){best=run+mapPts; try{localStorage.setItem(KEY+'-best',String(best))}catch(e){}} }
@@ -532,7 +561,9 @@ function reset(){
 }
 function newGame(level,sd,saved){
   tut=null; lvl=level; n=LV[lvl].n; seed=sd||(1+Math.floor(Math.random()*99999));
-  P=buildPuzzle(n,seed,LV[lvl].x); reset();
+  P=buildPuzzle(n,seed,LV[lvl].x,LV[lvl]); reset();
+  // save de outra versão do gerador: o mapa mudou, mas a campanha (pontos, vitórias no nível) continua
+  if(saved&&saved.gen!==GEN){ if(!saved.lost){ run=saved.run||0; lvlWins=saved.lvlWins||0 } saved=null }
   if(saved&&saved.pm&&saved.pm.length===n*n&&saved.given&&saved.given.length===n*n&&saved.given.every((v,i)=>!v||v===P.sol[i])){
     given=Uint8Array.from(saved.given);pm=Uint8Array.from(saved.pm);marks=Uint8Array.from(saved.marks||new Array(n*n).fill(0));
     for(let i=0;i<n*n;i++) if(given[i]) pm[i]=given[i];
@@ -607,6 +638,7 @@ const edgeKey=(a,b)=>Math.min(a,b)*100+Math.max(a,b);
 function connect(a,b,d){
   const od=OPP[d];
   if((pm[a]&d)&&(pm[b]&od)) return 0;
+  if(isObs(P.cell[b])){ flash.push(b); play('bad'); note=`Ali tem ${OBNAME[P.cell[b]]}: trilho não passa. Essa não custa vida.`; return -1 }
   if(!(P.sol[a]&d)){
     flash.push(b); play('bad');
     if(tut){ note='Por aí não. Siga as casas destacadas em amarelo.'; return -1 }
@@ -623,7 +655,7 @@ function connect(a,b,d){
 // marks: 0 vazio, 1 ✕, 2 trilho anotado. Um toque alterna ✕; dois toques seguidos anotam trilho.
 let lastTap={i:-1,t:0};
 function tap(i){
-  if(pm[i]) return;
+  if(pm[i]||isObs(P.cell[i])) return;
   const now=performance.now(), dbl=lastTap.i===i&&now-lastTap.t<350;
   lastTap=dbl?{i:-1,t:0}:{i,t:now};
   marks[i]=dbl?2:marks[i]?0:1; note=''; play('mark');
@@ -642,10 +674,17 @@ function isSolved(){
 const linked=(a,b)=>{const d=DIRS.find(d=>step(a,d,n)===b);return !!(pm[a]&d)&&!!(pm[b]&OPP[d])};
 const segDone=cells=>cells.every((c,k)=>!k||linked(cells[k-1],c));
 
+const OBNAME={[RIO]:'um rio',[MONTE]:'uma montanha',[CASA]:'uma casa'};
+// regras extras que aparecem neste mapa
+function rulesText(){
+  const has=k=>P.cell.some(v=>k(v)), r=[];
+  if(has(isObs)) r.push('Rio, montanha e casa bloqueiam: ali nunca vai trilho.');
+  return r.join(' ');
+}
 function coachText(c){
   if(note) return note;
   if(tut) return TUT[tut.step].t;
-  if(!started) return 'Arraste o dedo a partir das pontas que piscam até o túnel. Cada placa mostra trilhos colocados / necessários na linha ou coluna; toque nela para ver. Um toque numa casa marca ✕, dois toques anotam trilho. Errar um trecho custa uma vida.';
+  if(!started) return ('Arraste o dedo a partir das pontas que piscam até o túnel. Cada placa mostra trilhos colocados / necessários na linha ou coluna; toque nela para ver. Um toque numa casa marca ✕, dois toques anotam trilho. Errar um trecho custa uma vida. '+rulesText()).trim();
   return `Faltam ${P.total-c.placed} casas com trilho. Placa verde quer dizer linha ou coluna completa, e o ✕ claro mostra onde não cabe mais.`;
 }
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
@@ -721,6 +760,11 @@ const VB0=-1, VBX=2, TR=.44;
 const opens=(d,k)=>[[P.start,P.startDir],[P.end,P.endDir]].some(([i,dd])=>dd===d&&((d===W||d===E)?((i/n)|0):i%n)===k);
 const LOCO='<rect class="wh" x="-.3" y="-.21" width=".52" height=".42" rx=".05"/><rect class="boiler" x="-.1" y="-.14" width=".42" height=".28" rx=".13"/><path class="band" d="M0 -.14V.14M.1 -.14V.14"/><rect class="cabr" x="-.34" y="-.18" width=".26" height=".36" rx=".05"/><rect class="roof" x="-.3" y="-.13" width=".18" height=".26" rx=".03"/><circle class="chim" cx=".2" r=".075"/><circle class="chimin" cx=".2" r=".04"/><circle class="lampc" cx=".05" r=".04"/><circle class="lampc" cx=".3" r=".035"/>';
 const TUNNEL='<rect class="stone" x=".03" y="-.36" width=".5" height=".72" rx=".1"/><path class="hole" d="M.03 -.22H.3A.14 .22 0 0 1 .3 .22H.03Z"/><path class="trl" d="M.03 -.13H.3M.03 .13H.3"/><circle class="sig" cx=".44" cy="-.26" r=".06"/>';
+const OBS={
+  [RIO]:'<rect class="ob-w" width="1" height="1"/><path class="ob-wv" d="M.14 .36q.09-.08.18 0t.18 0 .18 0M.32 .66q.09-.08.18 0t.18 0 .18 0"/>',
+  [MONTE]:'<path class="ob-m" d="M.06 .84L.38 .24L.56 .54L.68 .4L.94 .84Z"/><path class="ob-s" d="M.38 .24L.29 .41L.36 .37L.42 .42L.47 .4Z"/>',
+  [CASA]:'<rect class="ob-h" x=".26" y=".5" width=".48" height=".34"/><path class="ob-r" d="M.16 .54L.5 .22L.84 .54Z"/><rect class="ob-d" x=".44" y=".64" width=".12" height=".2"/>'
+};
 const mid=(i,d)=>[i%n+.5+DX[d]*.5,((i/n)|0)+.5+DY[d]*.5];
 const trainDur=()=>Math.max(1500,P.path.length*140);
 function trackG(x,y,mask,cls,st,fresh){
@@ -732,7 +776,7 @@ function render(){
   svg.classList.toggle('won',solved); svg.classList.toggle('lost',!!lost);
   const c=counts(),{rc,cc}=c, order=new Map(P.path.map((i,k)=>[i,k])), dur=trainDur();
   let h=`<rect class="bg" width="${n}" height="${n}"/>`;
-  for(let i=0;i<n*n;i++){const x=i%n,y=(i/n)|0; if(given[i]) h+=`<rect class="given" x="${x}" y="${y}" width="1" height="1"/>`; else if((x+y)%2) h+=`<rect class="tile" x="${x}" y="${y}" width="1" height="1"/>`}
+  for(let i=0;i<n*n;i++){const x=i%n,y=(i/n)|0; if(isObs(P.cell[i])) h+=`<g transform="translate(${x} ${y})">${OBS[P.cell[i]]}</g>`; else if(given[i]) h+=`<rect class="given" x="${x}" y="${y}" width="1" height="1"/>`; else if((x+y)%2) h+=`<rect class="tile" x="${x}" y="${y}" width="1" height="1"/>`}
   const stepCells=tut&&!solved?TUT[tut.step].cells:null;
   if(focus&&focus.note===note&&!ended()) h+=focus.row?`<rect class="rowhl" x="0" y="${focus.k}" width="${n}" height="1"/>`:`<rect class="rowhl" x="${focus.k}" y="0" width="1" height="${n}"/>`;
   if(stepCells) for(const i of stepCells) h+=`<rect class="hl" x="${i%n}" y="${(i/n)|0}" width="1" height="1"/>`;
@@ -750,7 +794,7 @@ function render(){
         for(const d of DIRS) if(pm[i]&d){const j=step(i,d,n); if(j>=0&&!(pm[j]&OPP[d])){const m=mid(i,d);ends+=`<circle class="end" cx="${m[0]}" cy="${m[1]}" r=".11"/>`}}
         if(!given[i]&&pop(pm[i])===1) ends+=`<circle class="end" cx="${x+.5}" cy="${y+.5}" r=".11"/>`;
       }
-    } else {
+    } else if(!isObs(P.cell[i])) {
       const auto=!marks[i]&&(rc[y]>=P.rows[y]||cc[x]>=P.cols[x]);
       if(marks[i]===2) h+=`<path class="tk" d="M${x+.28} ${y+.4}h.44M${x+.28} ${y+.6}h.44M${x+.38} ${y+.32}v.36M${x+.62} ${y+.32}v.36"/>`;
       else if(marks[i]||auto) h+=`<path class="${marks[i]?'x':'ax'}" d="M${x+.36} ${y+.36}l.28 .28M${x+.64} ${y+.36}l-.28 .28"/>`;
