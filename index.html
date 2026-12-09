@@ -1890,6 +1890,7 @@ function setScreen(s){
   if(s==='hub'){ drag=null; if(window.ISO) ISO.setActive(false); hubUI(); hubWeekRefresh() }
   else{ visApply(); if(P) render() }
   window.scrollTo(0,0);
+  if(!modalOpen()) try{ $(s).focus({preventScroll:true}) }catch(e){}
 }
 const weekPending=()=>mode==='week'&&!!ch&&!!ch.fin&&!ch.res;
 // o que o cartão Jogar continua: o tutorial, um modo especial em andamento, ou a partida normal
@@ -1897,7 +1898,6 @@ const hubKind=()=>tut?'tut':mode!=='run'&&(!ended()||weekPending())?'mode':'run'
 function goHub(){
   if(!weekLeave()) return; // semanal valendo: confirma e perde a aposta
   save(); play('click'); setScreen('hub');
-  try{ $('hub').focus({preventScroll:true}) }catch(e){}
 }
 function runInfo(){
   if(mode==='run'&&!tut) return {lvl,seed,pts:run+mapPts,wins:lvlWins,lost,won:solved,started};
@@ -1996,6 +1996,33 @@ function openSettings(){
   else if(inPlay&&mode==='run'&&!ended()) btn('Novo mapa (pula este)',()=>{ fresh(lvl) });
   $('setmodal').hidden=false;
 }
+// Folhas (ranking, perfil, ajustes…): ao abrir, o foco vai para a folha e o fundo fica inerte; ao fechar, volta
+// para quem abriu. Observa o atributo hidden, então vale para todo lugar que abre ou fecha uma folha.
+const MODALS=['rankmodal','sheetmodal','setmodal'].map($), opener=new Map();
+const modalOpen=()=>MODALS.find(m=>!m.hidden);
+for(const m of MODALS){
+  const box=m.querySelector('.sheet'); box.tabIndex=-1;
+  new MutationObserver(recs=>{
+    if(recs.every(r=>(r.oldValue!==null)===m.hidden)) return; // hidden regravado sem mudar (o Esc fecha todas)
+    const open=!!modalOpen(); $('hub').inert=$('play').inert=open;
+    if(!m.hidden){ if(!opener.has(m)){ const a=document.activeElement; opener.set(m,a&&!m.contains(a)?a:null) } box.focus({preventScroll:true}) }
+    else{
+      const a=opener.get(m); opener.delete(m);
+      // trocou de folha (ex.: Ajustes → Como jogar): a nova devolve o foco a quem abriu a primeira
+      if(open){ const o=modalOpen(), cur=opener.get(o); if(!cur||!cur.isConnected||!cur.offsetParent) opener.set(o,a) }
+      else{ const t=a&&a.isConnected&&a.offsetParent?a:$(screen); try{ t.focus({preventScroll:true}) }catch(e){} if(screen==='hub') hubUI() }
+    }
+  }).observe(m,{attributes:true,attributeOldValue:true,attributeFilter:['hidden']});
+}
+document.addEventListener('keydown',e=>{
+  const m=e.key==='Tab'&&modalOpen(); if(!m) return;
+  const f=[...m.querySelectorAll('button,input,[href],[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent);
+  if(!f.length) return; const first=f[0], last=f[f.length-1];
+  if(e.shiftKey&&(document.activeElement===first||!m.contains(document.activeElement))){ e.preventDefault(); last.focus() }
+  else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus() }
+});
+$('setclose').onclick=()=>{ $('setmodal').hidden=true };
+$('setmodal').addEventListener('click',e=>{ if(e.target.id==='setmodal') $('setmodal').hidden=true });
 //HUB-END
 
 let lastTick=performance.now(),tk=0,lastBeep=-1;
