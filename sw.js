@@ -1,7 +1,8 @@
-const CACHE = 'ramal-trilhos-v4';
+const CACHE = 'ramal-trilhos-v5';
 const ASSETS = [
   './',
   './index.html',
+  './core.js',
   './iso.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
